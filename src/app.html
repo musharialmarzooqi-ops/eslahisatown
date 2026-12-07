@@ -789,6 +789,11 @@ body.tv-open{overflow:hidden}
 .spbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}.spbar{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}.spbar span{color:var(--muted)}.spbar-t{width:26px;height:80px;border-radius:8px;background:var(--line);display:flex;align-items:flex-end;overflow:hidden}.spbar-f{width:100%;background:#3b82f6;border-radius:8px}.spbar-f.ok{background:#16a34a}.spbar-f.warn{background:#f59e0b}.spbar-f.bad{background:#dc2626}
 .splist{display:flex;flex-direction:column;gap:6px}.sprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.sprow .grow{flex:1;min-width:0}.sprow .sub{font-size:12px;color:var(--muted)}
 .spnote{padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px}.spnote .sub{font-size:12px;color:var(--muted)}.spadd{display:flex;gap:8px}.spadd .input{flex:1;min-width:0}
+.ntbody{display:flex!important;flex-direction:column;gap:10px}.ntto{border:1.5px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}.ntto-h{display:flex;flex-direction:column;gap:6px}
+.ntlist{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto}.ntp{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1.5px solid transparent;cursor:pointer}.ntp.on{border-color:var(--accent);background:var(--accent-soft)}.ntp small{display:block;font-size:12px;color:var(--muted)}.ntp .grow{flex:1;min-width:0}.ntp input{width:18px;height:18px}
+.ntchk{display:flex;align-items:center;gap:8px;font-size:14px}.ntchk input{width:18px;height:18px}.ntprog{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ntprog b{font-size:22px}.ntbar{flex:1;min-width:120px;height:10px;border-radius:6px;background:var(--line);overflow:hidden}.ntbar i{display:block;height:100%;background:#16a34a}
+.ntnext{font-size:17px;padding:14px;justify-content:center}.ntdone{padding:14px;text-align:center;font-weight:800;color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent);border-radius:12px}
+.ntban{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:color-mix(in srgb,#f59e0b 13%,var(--surface));border:1.5px solid color-mix(in srgb,#f59e0b 45%,transparent)}.ntban-i{font-size:26px}.ntban .grow{flex:1;min-width:0}.ntban-t{white-space:pre-wrap;margin-top:4px;font-size:14px}.ntban .sub{font-size:12px;color:var(--muted)}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -1350,7 +1355,7 @@ function render(){
   sy.lastChild.textContent=mode==='live'?(canWrite?'محفوظ ومشترك':'عرض فقط'):mode==='local'?'حفظ على هذا الجهاز فقط':'جارٍ الاتصال';
   const PS_ID=portalId(),portal=role==='pending'||(role==='staff'&&!PS_ID);document.body.classList.toggle('portal',portal);
   if(portal){$('#view').innerHTML=role==='pending'?'<div class="empty" style="padding-block:80px">جارٍ التحميل…</div>':vLogin();$('#savebar').hidden=true;if(fid){const n=document.getElementById(fid);if(n){n.focus();try{if(s0!=null)n.setSelectionRange(s0,s1)}catch{}}}return}
-  $('#view').innerHTML=(role==='staff'&&!canWrite?'<div class="banner" style="margin-bottom:16px;line-height:1.8"><b>حسابك حاليًا للعرض فقط.</b> تقدر تتصفح كل شي حسب صلاحيتك، بس الحفظ (الأنشطة، الحضور، المهام، الجدول الزمني) يحتاج إن مسؤول الموقع يدعوك بإيميلك بصلاحية «محرر» من زر المشاركة.</div>':'')+(mode==='local'?'<div class="banner" style="margin-bottom:16px">البيانات تُحفظ في هذا المتصفح فقط ولن يراها غيرك. افتح الصفحة من رابطها على Claude لحفظ مشترك.</div>':'')+VIEWS[UI.tab]();
+  $('#view').innerHTML=(role==='staff'&&!canWrite?'<div class="banner" style="margin-bottom:16px;line-height:1.8"><b>حسابك حاليًا للعرض فقط.</b> تقدر تتصفح كل شي حسب صلاحيتك، بس الحفظ (الأنشطة، الحضور، المهام، الجدول الزمني) يحتاج إن مسؤول الموقع يدعوك بإيميلك بصلاحية «محرر» من زر المشاركة.</div>':'')+(mode==='local'?'<div class="banner" style="margin-bottom:16px">البيانات تُحفظ في هذا المتصفح فقط ولن يراها غيرك. افتح الموقع من رابطه الرسمي عشان تنحفظ للكل.</div>':'')+VIEWS[UI.tab]();
   if(fid){const n=document.getElementById(fid);if(n){n.focus();try{if(s0!=null)n.setSelectionRange(s0,s1)}catch{}}}
   const sb=$('#savebar');
   if(UI.tab==='att'&&isDirty()){sb.hidden=false;sb.innerHTML=`<div class="wrap"><span class="msg"><i></i>تغييرات لم تُحفظ</span><div class="toolbar"><button class="btn" data-a="attDiscard">تراجع</button><button class="btn primary" data-a="attSave">حفظ الحضور</button></div></div>`}
@@ -2261,11 +2266,11 @@ function vPortal(sid){const s=S.staff[sid],t=today(),items=myItems(sid,t),todayI
   </section>`}
 function credMsg(id){const s=S.staff[id],B=brandCfg(),st=S.settings.main||{};
   return['السلام عليكم ورحمة الله وبركاته',`الفاضل ${s.name}، حياك الله 🌷`,'',`جهّزنا لك صفحة خاصة في موقع *${B.name}* تتابع فيها مهامك في الأنشطة والجدول الزمني لكل نشاط ونسبة حضورك.`,'',
-    `🔗 رابط الموقع: ${st.siteUrl||SITE_URL}`,`📱 رقم الهاتف: ${s.phone}`,`🔑 الرقم السري: ${s.pin}`,'','*طريقة الدخول:*','١. افتح الرابط، وإذا طُلب منك سجّل دخولك بحساب Claude (مجاني).','٢. اكتب رقم هاتفك والرقم السري ثم اضغط «دخول».','','نرجو عدم مشاركة الرقم السري مع أي أحد.','',sigFor(s.section)||'إدارة العمل الطلابي'].join('\n')}
+    `🔗 رابط الموقع: ${st.siteUrl||SITE_URL}`,`📱 رقم الهاتف: ${s.phone}`,`🔑 الرقم السري: ${s.pin}`,'','*طريقة الدخول:*','١. افتح الرابط.','٢. اكتب رقم هاتفك والرقم السري ثم اضغط «دخول».','','نرجو عدم مشاركة الرقم السري مع أي أحد.','',sigFor(s.section)||'إدارة العمل الطلابي'].join('\n')}
 function openCreds(){M={col:'creds'};renderCreds();$('#modal').hidden=false}
 function renderCreds(){const list=staffAll();$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
   <div class="dialog-h"><div><h3 id="mtitle">حسابات العاملين</h3><div class="label">كل عامل يدخل برقم هاتفه ورقم سري من ٦ أرقام.</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
-  <div class="dialog-b"><div class="full banner" style="line-height:1.8">قبل الإرسال: شارك الموقع من زر «Share» أعلى الصفحة (مشاركة عامة بالرابط) حتى يتمكن العاملون من فتحه. يحتاج كل عامل لتسجيل الدخول بحساب Claude مجاني، ثم يدخل برقم هاتفه ورقمه السري لتظهر له صفحته فقط. الرقم السري لتنظيم الدخول وليس حماية كاملة للبيانات.</div>
+  <div class="dialog-b"><div class="full banner" style="line-height:1.8">قبل الإرسال: تأكد إن رابط الموقع صحيح. كل عامل يدخل برقم هاتفه ورقمه السري لتظهر له صفحته فقط. الرقم السري لتنظيم الدخول وليس حماية كاملة للبيانات.</div>
     <div class="full toolbar"><button type="button" class="btn primary" data-a="pinAll" ${ro()}>إنشاء أرقام سرية لمن ليس لديه</button><span class="label num">${list.filter(s=>s.pin).length} من ${list.length} لديهم رقم سري</span></div>
     <div class="full panel">${list.length?`<div class="list">${list.map(s=>{const n=waNum(s.phone);return `<div class="item"><div class="main"><div class="name">${esc(s.name)}</div><div class="sub">${s.phone?`<span class="num" dir="ltr">${esc(s.phone)}</span>`:'<span style="color:var(--bad)">لا يوجد رقم هاتف</span>'}${s.pin?`<span>الرقم السري: <b class="num" dir="ltr">${esc(s.pin)}</b></span>`:'<span>بدون رقم سري</span>'}</div></div>
       <div class="side"><button type="button" class="btn sm" data-a="pinOne" data-v="${s.id}" ${s.phone&&canWrite?'':'disabled'}>${s.pin?'تغيير الرقم':'إنشاء رقم'}</button>
@@ -4448,7 +4453,7 @@ function psAddBox(){const m=PS.add;if(!m)return'';
     <div class="toolbar">${[['cartoon','كرتوني'],['three','ثلاثي الأبعاد'],['water','ألوان مائية'],['real','واقعي']].map(([k,l])=>`<button type="button" class="btn sm ${(PS.aiS||'cartoon')===k?'primary':''}" data-a="psAiS" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="toolbar"><button type="button" class="btn primary" data-a="psAiGo" ${PS.aiBusy?'disabled':''}>${PS.aiBusy?'⏳ جارٍ التوليد… (ممكن يطوّل دقيقة)':'🤖 ولّد الصورة'}</button></div>
     ${PS.aiImg?`<div class="psaires"><img src="${PS.aiImg.src}" alt="الصورة المولّدة"><div class="toolbar"><button type="button" class="btn sm primary" data-a="psAiUse" data-v="bg">خلفية للتصميم</button><button type="button" class="btn sm" data-a="psAiUse" data-v="mid">صورة الوسط</button><button type="button" class="btn sm" data-a="psAiUse" data-v="item">أضفها كصورة</button></div></div>`:''}
-        <span class="label" style="line-height:1.6">الصور تتولّد من خدمة الذكاء الاصطناعي في Cloudflare (مجانية بحد يومي). تقدر تكتب الوصف بالعربي أو بالإنجليزي.${inClaude()?' <b>ملاحظة: هالميزة تشتغل على رابط الموقع الأساسي، مو داخل كلود.</b>':''}</span></div>`;
+        <span class="label" style="line-height:1.6">الصور تتولّد من خدمة الذكاء الاصطناعي في Cloudflare (مجانية بحد يومي). تقدر تكتب الوصف بالعربي أو بالإنجليزي.${inClaude()?' <b>ملاحظة: هالميزة تشتغل على رابط الموقع الأساسي بس.</b>':''}</span></div>`;
   return''}
 const PS_AI_URL='https://eslah-ai.mushari-almarzooqi.workers.dev';
 async function psAiGen(prompt,st){const hint={cartoon:'colorful flat cartoon illustration, kid friendly, vibrant',three:'cute 3d render, soft lighting, pastel colors',water:'soft watercolor painting, gentle colors',real:'high quality realistic photograph'}[st]||'';
@@ -4510,7 +4515,7 @@ Object.assign(Act,{
   psTpl:v=>{const t=PS_TPLS.find(z=>z[0]===v);if(!t)return;psHist();Object.assign(PS,psTplOpts(t));PS.el=Object.fromEntries(Object.entries(PS.el||{}).filter(([k,e])=>e&&e.hide).map(([k])=>[k,{hide:true}]));PS.sel=null;renderPoster()},
   psAiS:v=>{PS.aiS=v;Act.psAddMode('ai');Act.psAddMode('ai')},
   psAiGo:async()=>{const p=($('#psAiP')||{}).value||'';PS.aiP=p;if(!p.trim())return toast('اكتب وصف للصورة أول');PS.aiBusy=true;Act.psAddMode('ai');Act.psAddMode('ai');
-    try{PS.aiImg=await psAiGen(p.trim(),PS.aiS||'cartoon')}catch(e){const m=e&&e.message;toast(inClaude()?'هالميزة تشتغل على رابط الموقع الأساسي، مو داخل كلود.':m==='limit'?'خلص الحد اليومي المجاني للصور. يرجع بكرة الساعة ٣ العصر.':m==='timeout'?'الخدمة تأخرت وايد. جرّب مرة ثانية.':m==='svc'?'خدمة الصور مو مجهزة بعد أو ما توصل لها.':m==='origin'?'خدمة الصور ما تسمح لهذا الرابط.':'تعذّر توليد الصورة. جرّب مرة ثانية بعد شوي.'+(e&&e.detail?' ('+e.detail+')':''))}finally{PS.aiBusy=false;if(PS.add==='ai'){const b=$('#psAddBox');if(b)b.innerHTML=psAddBox()}}},
+    try{PS.aiImg=await psAiGen(p.trim(),PS.aiS||'cartoon')}catch(e){const m=e&&e.message;toast(inClaude()?'هالميزة تشتغل على رابط الموقع الأساسي بس.':m==='limit'?'خلص الحد اليومي المجاني للصور. يرجع بكرة الساعة ٣ العصر.':m==='timeout'?'الخدمة تأخرت وايد. جرّب مرة ثانية.':m==='svc'?'خدمة الصور مو مجهزة بعد أو ما توصل لها.':m==='origin'?'خدمة الصور ما تسمح لهذا الرابط.':'تعذّر توليد الصورة. جرّب مرة ثانية بعد شوي.'+(e&&e.detail?' ('+e.detail+')':''))}finally{PS.aiBusy=false;if(PS.add==='ai'){const b=$('#psAddBox');if(b)b.innerHTML=psAddBox()}}},
   psAiKey:async v=>{if(!tdCan())return;let key='';if(v==='save'){key=(($('#psAiKeyIn')||{}).value||'').replace(/\s+/g,'');if(!/^(pk|sk)_\S{4,}$/.test(key))return toast('الصق المفتاح اللي يبدأ بـ pk_');if(/^sk_/.test(key))return toast('استخدم المفتاح العام اللي يبدأ بـ pk_ مو sk_')}const cur=S.settings.main||{},body={...cur,aiKey:key,updatedAt:new Date().toISOString()};if(await put('settings','main',body)){S.settings={...S.settings,main:body};toast(key?'انحفظ المفتاح':'انحذف المفتاح');PS.add='';Act.psAddMode('ai')}},
   psAiUse:v=>{const im=PS.aiImg;if(!im)return;psHist();if(v==='bg'){PS.bg=im;PS.style='photo';renderPoster();psAutoImg('bg')}else if(v==='mid'){PS.medImg=im;PS.mid='img';renderPoster();psAutoImg('med')}else{const key='x'+Date.now().toString(36);PS.ximg={...(PS.ximg||{}),[key]:im};psAddItem({t:'img',img:key,fs:460,shape:'round'})}}});
 /* random designs also pick drawings */
@@ -5006,6 +5011,66 @@ Object.assign(Act,{
   spNote:async v=>{const i=$('#spNoteIn'),t=(i&&i.value||'').trim();if(!t)return;const me=fuMe(),f={...(S.follow[v]||{})};f.tnotes=[...(f.tnotes||[]),{uid:me.uid,by:me.by,at:new Date().toISOString(),text:t.slice(0,300)}].slice(-50);
     S.follow={...S.follow,[v]:f};stuProfile(v);if(await fuSave(v,f))toast('انضافت الملاحظة')},
   spNoteDel:async v=>{const[id,at]=v.split('|');if(!confirm('تحذف الملاحظة؟'))return;const f={...(S.follow[id]||{})};f.tnotes=(f.tnotes||[]).filter(x=>x.at!==at);S.follow={...S.follow,[id]:f};stuProfile(id);fuSave(id,f)}});
+
+/* ---------- تنبيهات العاملين: واتساب برسالة جاهزة لكل واحد + تنبيه داخل الموقع ---------- */
+COLS.push('notices');S.notices={};
+const NT={to:new Set(),text:'',tpl:'free',act:'',sent:new Set(),inapp:true,step:1};
+function ntTpl(k,actId){const a=S.activities[actId];const sig=S.settings.main?.signature||S.settings.main?.name||'';
+  if(k==='act'&&a)return `السلام عليكم أستاذ {الاسم}،\nتذكير بنشاط «${a.name}» يوم ${fDay(a.date)} ${fDate(a.date)}${a.start?' الساعة '+timeAr(a.start):''}${a.location?' في '+a.location:''}.\nنرجو الحضور قبل الموعد بربع ساعة.\n\nشاكرين تعاونكم 🌷\n${sig}`;
+  if(k==='att')return `السلام عليكم أستاذ {الاسم}،\nتذكير بتسجيل حضور الطلاب لنشاط اليوم في الموقع:\n${SITE_URL}\n\nجزاكم الله خير 🌷`;
+  if(k==='meet')return `السلام عليكم أستاذ {الاسم}،\nندعوكم لاجتماع العاملين يوم ___ الساعة ___ في ___.\nحضوركم مهم.\n\n${sig}`;
+  if(k==='prep'&&a)return `السلام عليكم أستاذ {الاسم}،\nتذكير بمهام التجهيز لنشاط «${a.name}» (${fDay(a.date)} ${fDate(a.date)}).\nنرجو إنجازها وتحديثها في الموقع:\n${SITE_URL}\n\nشاكرين تعاونكم 🌷`;
+  return `السلام عليكم أستاذ {الاسم}،\n\n`}
+const ntPeople=()=>staffAll().filter(x=>!x.left&&x.status!=='left');
+function ntOpen(preAct){NT.to=new Set();NT.sent=new Set();NT.step=1;NT.inapp=true;NT.act=preAct||'';NT.tpl=preAct?'act':'free';
+  if(preAct){const a=S.activities[preAct];if(a&&a.supervisor)NT.to.add(a.supervisor);ntPeople().filter(x=>a&&x.section===a.section).forEach(x=>NT.to.add(x.id))}
+  NT.text=ntTpl(NT.tpl,NT.act);M={col:'notice'};ntRender();$('#modal').hidden=false}
+function ntRender(){const ppl=ntPeople(),acts=actList().filter(a=>a.date>=addDays(today(),-1)&&a.status!=='cancel').slice(0,30);
+  const body=NT.step===1?`
+    <span class="label">نوع التنبيه</span><div class="toolbar">${[['act','📅 تذكير بنشاط'],['prep','✅ مهام التجهيز'],['att','📝 تسجيل الحضور'],['meet','👥 اجتماع'],['free','✍️ رسالة حرة']].map(([k,l])=>`<button type="button" class="btn sm ${NT.tpl===k?'primary':''}" data-a="ntTpl" data-v="${k}">${l}</button>`).join('')}</div>
+    ${NT.tpl==='act'||NT.tpl==='prep'?`<select class="input" data-ntact>${['<option value="">— اختر النشاط —</option>',...acts.map(a=>`<option value="${a.id}" ${NT.act===a.id?'selected':''}>${esc(a.name)} · ${esc(fDate(a.date))}</option>`)].join('')}</select>`:''}
+    <label class="field full"><span class="label">نص الرسالة — {الاسم} يتبدل باسم كل عامل</span><textarea class="input watext" id="ntText" dir="rtl">${esc(NT.text)}</textarea></label>
+    <div class="ntto"><div class="ntto-h"><b>المستلمون (${NT.to.size})</b><div class="toolbar"><button type="button" class="btn sm" data-a="ntAll" data-v="">الكل</button>${Object.entries(SECS).map(([k,v])=>`<button type="button" class="btn sm" data-a="ntAll" data-v="${k}">${esc(v.n)}</button>`).join('')}<button type="button" class="btn sm" data-a="ntAll" data-v="none">إلغاء الكل</button></div></div>
+      <div class="ntlist">${ppl.map(x=>`<label class="ntp ${NT.to.has(x.id)?'on':''}"><input type="checkbox" data-ntp="${x.id}" ${NT.to.has(x.id)?'checked':''}>${avFor(x.id,x.name,1)}<span class="grow">${esc(x.name)}<small>${esc(secName(x.section)||'')}${waNum(x.phone)?'':' · ⚠️ بدون رقم'}</small></span></label>`).join('')||'<div class="sub">ما فيه عاملين مسجلين.</div>'}</div></div>
+    <label class="ntchk"><input type="checkbox" data-ntin ${NT.inapp?'checked':''}> 📌 يظهر بعد كتنبيه داخل الموقع لين يضغط «قريت»</label>`
+  :(()=>{const R=[...NT.to].map(id=>S.staff[id]?{id,...S.staff[id]}:null).filter(Boolean),ok=R.filter(r=>waNum(r.phone)),next=ok.findIndex(r=>!NT.sent.has(r.id));
+    return `<div class="ntprog"><b class="num">${NT.sent.size} / ${ok.length}</b><span>تم فتح المحادثة</span><div class="ntbar"><i style="width:${ok.length?NT.sent.size/ok.length*100:0}%"></i></div></div>
+    ${next>=0?`<a class="btn wa solid ntnext" data-a="ntSend" data-v="${ok[next].id}" target="_blank" rel="noopener" href="${esc(ntHref(ok[next]))}">${WA_ICON} أرسل لـ ${esc(ok[next].name)} ◀ التالي</a>`:`<div class="ntdone">✅ خلصت كل الرسائل</div>`}
+    <div class="ntlist">${ok.map(r=>`<div class="ntp ${NT.sent.has(r.id)?'on':''}">${avFor(r.id,r.name,1)}<span class="grow">${esc(r.name)}<small class="num" dir="ltr">+${esc(waNum(r.phone))}</small></span><a class="btn sm wa ${NT.sent.has(r.id)?'sent':''}" data-a="ntSend" data-v="${r.id}" target="_blank" rel="noopener" href="${esc(ntHref(r))}">${NT.sent.has(r.id)?'✓ تم':WA_ICON+' إرسال'}</a></div>`).join('')}</div>
+    ${R.length-ok.length?`<div class="label" style="color:var(--warn)">${R.length-ok.length} بدون رقم هاتف، تضيفه من صفحة العامل.</div>`:''}
+    <div class="label">كل زر يفتح الواتساب برسالة جاهزة باسم العامل، وتضغط «إرسال» هناك وترجع للتالي.</div>`})();
+  const hist=Object.entries(S.notices).map(([id,v])=>({id,...v})).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,5);
+  $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="dialog-h"><h3 id="mtitle">📣 تنبيه للعاملين</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+    <div class="dialog-b ntbody">${body}
+    ${NT.step===1&&hist.length?`<details class="pstx"><summary>آخر التنبيهات ومين قراها</summary><div class="splist">${hist.map(h=>{const to=h.to||[],rd=Object.keys(h.readBy||{}).filter(k=>to.includes(k));return `<div class="sprow"><span class="grow">${esc((h.text||'').replace(/\{الاسم\}/g,'').split('\n').filter(Boolean)[1]||h.text||'').slice(0,70)}</span><span class="chip ${rd.length===to.length?'ok':''}">قراه ${rd.length} من ${to.length}</span><span class="num sub">${esc(fuAgo(h.at))}</span><button type="button" class="linkbtn" data-a="ntDel" data-v="${h.id}">حذف</button></div>`}).join('')}</div></details>`:''}</div>
+    <div class="dialog-f"><div class="grow">${NT.step===1?`<button type="button" class="btn primary" data-a="ntGo" ${NT.to.size?'':'disabled'}>التالي: إرسال (${NT.to.size}) ◀</button>`:`<button type="button" class="btn" data-a="ntBack">▶ رجوع</button><button type="button" class="btn primary" data-a="close">تم</button>`}</div></div></div></div>`}
+const ntHref=r=>waUrl(waNum(r.phone),NT.text.replace(/\{الاسم\}/g,(r.name||'').split(' ')[0]));
+document.addEventListener('input',e=>{if(!M||M.col!=='notice')return;if(e.target.id==='ntText')NT.text=e.target.value});
+document.addEventListener('change',e=>{if(!M||M.col!=='notice')return;const t=e.target;
+  if(t.dataset.ntp){t.checked?NT.to.add(t.dataset.ntp):NT.to.delete(t.dataset.ntp);ntRender()}
+  else if(t.hasAttribute('data-ntact')){NT.act=t.value;NT.text=ntTpl(NT.tpl,NT.act);const a=S.activities[NT.act];if(a){if(a.supervisor)NT.to.add(a.supervisor);ntPeople().filter(x=>x.section===a.section).forEach(x=>NT.to.add(x.id))}ntRender()}
+  else if(t.hasAttribute('data-ntin'))NT.inapp=t.checked});
+Object.assign(Act,{
+  ntOpen:v=>ntOpen(v||''),
+  ntTpl:v=>{NT.tpl=v;NT.text=ntTpl(v,NT.act);ntRender()},
+  ntAll:v=>{if(v==='none')NT.to=new Set();else ntPeople().filter(x=>!v||x.section===v).forEach(x=>NT.to.add(x.id));ntRender()},
+  ntGo:async()=>{if(!NT.to.size)return;NT.step=2;NT.sent=new Set();
+    if(NT.inapp){const me=fuMe(),id='n'+Date.now().toString(36);await put('notices',id,{text:NT.text,to:[...NT.to],by:me.by,at:new Date().toISOString(),readBy:{}})}
+    ntRender()},
+  ntBack:()=>{NT.step=1;ntRender()},
+  ntSend:v=>{NT.sent.add(v);setTimeout(ntRender,300)},
+  ntDel:async v=>{if(!confirm('تحذف التنبيه؟ (يختفي من عند العاملين)'))return;if(await del('notices',v)){const o={...S.notices};delete o[v];S.notices=o;ntRender()}},
+  ntRead:async v=>{const n=S.notices[v],me=ME();if(!n||!me.sid)return;const o={...n,readBy:{...(n.readBy||{}),[me.sid]:new Date().toISOString()}};S.notices={...S.notices,[v]:o};schedule();put('notices',v,o)}});
+// زر التنبيه في صفحة العاملين وفي الرئيسية للإدارة
+{const _vs=vStaff;vStaff=function(){const h=_vs();return can('manageStaff')?h.replace('<button class="btn" data-a="goAtt" data-v="staff">','<button class="btn" data-a="ntOpen">📣 تنبيه للعاملين</button><button class="btn" data-a="goAtt" data-v="staff">'):h};VIEWS.staff=vStaff}
+// التنبيهات اللي ما انقرت تطلع للعامل فوق الرئيسية
+function ntBanner(){const me=ME();if(!me.sid)return'';
+  return Object.entries(S.notices).filter(([,n])=>(n.to||[]).includes(me.sid)&&!(n.readBy||{})[me.sid]).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||''))
+    .map(([id,n])=>`<div class="ntban"><div class="ntban-i">📣</div><div class="grow"><b>تنبيه من ${esc(n.by||'الإدارة')}</b> <span class="num sub">${esc(fuAgo(n.at))}</span><div class="ntban-t">${esc((n.text||'').replace(/\{الاسم\}/g,(me.name||'').split(' ')[0]))}</div></div><button type="button" class="btn sm primary" data-a="ntRead" data-v="${id}">✓ قريت</button></div>`).join('')}
+{const _vh=vHome;vHome=function(){const h=_vh(),adm=can('manageStaff')?`<div class="toolbar" style="justify-content:flex-start"><button class="btn sm" data-a="ntOpen">📣 تنبيه للعاملين</button></div>`:'';
+  return h.replace('<section class="sec">',`<section class="sec">${ntBanner()}`).replace('<div class="kpis">',adm+'<div class="kpis">')};VIEWS.home=vHome;
+ VIEWS.me=()=>{const h=vPortal(ME().sid),b=ntBanner();return b?(h.includes('<section class="sec">')?h.replace('<section class="sec">',`<section class="sec">${b}`):b+h):h}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
