@@ -781,6 +781,14 @@ body.tv-open{overflow:hidden}
 .psbox{border:1.5px solid var(--line);border-radius:14px;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px}.psnone{width:48px;height:48px;display:grid;place-items:center;font-size:30px;color:var(--muted)}
 .psaddrow{display:flex;align-items:center;gap:8px}.psaddrow b{white-space:nowrap;font-size:14px}.psaddrow .psxin{flex:1;min-width:0}
 .fucounts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.followlist .item{flex-wrap:wrap}.followlist .item .main{cursor:pointer}.followlist .fu-done{opacity:.72}.followlist .fu-prog{background:color-mix(in srgb,#f59e0b 9%,transparent)}.fuwarn{color:#b45309}.fupanel{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding:10px;margin-top:4px;border:1.5px dashed var(--line);border-radius:12px}.fulog{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.spdlg{max-width:640px}.spbody{padding:16px 20px;display:flex;flex-direction:column;gap:14px;max-height:70vh;overflow:auto}
+.sphead{display:flex;align-items:center;gap:12px}.spname{font-size:20px;font-weight:800}.sprate{display:flex;flex-direction:column;align-items:center;padding:8px 14px;border-radius:14px;background:var(--accent-soft)}.sprate b{font-size:26px}.sprate span{font-size:12px;color:var(--muted)}
+.sprate.ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}.sprate.warn{background:color-mix(in srgb,#f59e0b 16%,transparent);color:#b45309}.sprate.bad{background:color-mix(in srgb,#dc2626 13%,transparent);color:#b91c1c}
+.spkpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.spk{display:flex;flex-direction:column;align-items:center;padding:8px;border:1.5px solid var(--line);border-radius:12px}.spk b{font-size:22px}.spk span{font-size:12px;color:var(--muted)}.spk.ok b{color:#16a34a}.spk.warn b{color:#d97706}.spk.bad b{color:#dc2626}.spk:not(.ok):not(.warn):not(.bad) b{color:#3b82f6}
+.spsec{display:flex;flex-direction:column;gap:6px}.spdots{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;justify-content:flex-end}.spdot{width:18px;height:18px;border-radius:50%;display:inline-block}
+.spbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}.spbar{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}.spbar span{color:var(--muted)}.spbar-t{width:26px;height:80px;border-radius:8px;background:var(--line);display:flex;align-items:flex-end;overflow:hidden}.spbar-f{width:100%;background:#3b82f6;border-radius:8px}.spbar-f.ok{background:#16a34a}.spbar-f.warn{background:#f59e0b}.spbar-f.bad{background:#dc2626}
+.splist{display:flex;flex-direction:column;gap:6px}.sprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.sprow .grow{flex:1;min-width:0}.sprow .sub{font-size:12px;color:var(--muted)}
+.spnote{padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px}.spnote .sub{font-size:12px;color:var(--muted)}.spadd{display:flex;gap:8px}.spadd .input{flex:1;min-width:0}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -4953,6 +4961,51 @@ Object.assign(Act,{
   fuRes:async v=>{const[sid,res]=v.split('|'),me=fuMe(),n=($('#fuNote')||{}).value||'',f={...(S.follow[sid]||{})};
     f.log=[...(f.log||[]),{uid:me.uid,by:me.by,at:new Date().toISOString(),res,note:n.trim().slice(0,140)}].slice(-30);f.claim=null;S.follow={...S.follow,[sid]:f};UI.fuOpen='';schedule();
     if(await fuSave(sid,f))toast(res==='noans'?'انحفظ: ما رد. يرجع الطالب لقائمة الانتظار.':'انحفظت المتابعة ✅')}});
+
+/* ---------- ملف الطالب الكامل ---------- */
+const SP_ST={p:['حاضر','ok','#16a34a'],l:['متأخر','warn','#f59e0b'],a:['غائب','bad','#dc2626'],e:['مستأذن','','#3b82f6']};
+function stuSessions(id){const out=[];Object.values(S.attendance).forEach(d=>{if(d.group!=='students')return;const st=(d.records||{})[id];if(!st||!SP_ST[st])return;out.push({date:d.date,act:d.activityId,st})});return out.sort((a,b)=>b.date.localeCompare(a.date))}
+function stuProfile(id){const s=S.students[id];if(!s)return;const per=UI.spPer||'term',ses0=stuSessions(id),from=per==='30'?addDays(today(),-29):per==='term'?(()=>{const t=guessTerm(today());const ds=actList().filter(a=>a.term===t).map(a=>a.date).sort();return ds[0]||addDays(today(),-120)})():'0000';
+  const ses=ses0.filter(x=>x.date>=from),c={p:0,l:0,a:0,e:0};ses.forEach(x=>c[x.st]++);const tot=c.p+c.l+c.a,rate=tot?Math.round((c.p+c.l)/tot*100):null;
+  const rc=rate==null?'':rate>=85?'ok':rate>=70?'warn':'bad';
+  // آخر ٢٠ جلسة كنقاط (الأقدم يمين ← الأحدث يسار)
+  const dots=ses.slice(0,24).reverse().map(x=>`<span class="spdot" style="background:${SP_ST[x.st][2]}" title="${esc(fDate(x.date)+' · '+SP_ST[x.st][0]+' · '+actLabel(x.act,x.date,s.section))}"></span>`).join('');
+  // حضور كل شهر (آخر ٦ أشهر)
+  const months=[];{const m0=today().slice(0,7);let y=+m0.slice(0,4),m=+m0.slice(5,7);for(let i=0;i<6;i++){months.unshift(`${y}-${String(m).padStart(2,'0')}`);m--;if(!m){m=12;y--}}}
+  const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const bars=months.map(mo=>{const l=ses0.filter(x=>x.date.slice(0,7)===mo),t=l.filter(x=>x.st!=='e').length,ok=l.filter(x=>x.st==='p'||x.st==='l').length,r=t?Math.round(ok/t*100):null;
+    return `<div class="spbar"><div class="spbar-t"><div class="spbar-f ${r==null?'':r>=85?'ok':r>=70?'warn':'bad'}" style="height:${r==null?0:Math.max(6,r)}%"></div></div><b class="num">${r==null?'—':r+'%'}</b><span>${MN[+mo.slice(5,7)-1]}</span></div>`}).join('');
+  const f=S.follow[id]||{},flog=(f.log||[]).slice().reverse(),tn=(f.tnotes||[]).slice().reverse(),num=waNum(gPhone(s)),me=fuMe();
+  const canEd=can('manageStu'),canP=can('parents');
+  const hist=ses.slice(0,12).map(x=>`<div class="sprow"><span class="chip ${SP_ST[x.st][1]}">${SP_ST[x.st][0]}</span><span class="grow">${esc(actLabel(x.act,x.date,s.section))}</span><span class="num sub">${esc(fDay(x.date))} ${esc(fDate(x.date))}</span></div>`).join('');
+  $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog spdlg" role="dialog" aria-modal="true" aria-labelledby="sptitle">
+    <div class="dialog-h"><h3 id="sptitle">ملف الطالب</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+    <div class="spbody">
+      <div class="sphead">${avFor(id,s.name)}<div class="grow"><div class="spname">${esc(s.name)}</div><div class="sub">${[s.grade,secLabel(s),s.number?'رقم '+s.number:''].filter(Boolean).map(esc).join(' · ')}</div></div>
+        ${rate==null?'':`<div class="sprate ${rc}"><b class="num">${rate}%</b><span>نسبة الحضور</span></div>`}</div>
+      <div class="toolbar spper">${[['30','آخر ٣٠ يوم'],['term','هذا الفصل'],['all','الكل']].map(([k,l])=>`<button type="button" class="btn sm ${per===k?'primary':''}" data-a="spPer" data-v="${id}|${k}">${l}</button>`).join('')}</div>
+      <div class="spkpis">${['p','l','a','e'].map(k=>`<div class="spk ${SP_ST[k][1]}"><b class="num">${c[k]}</b><span>${SP_ST[k][0]}</span></div>`).join('')}</div>
+      ${ses.length?`<div class="spsec"><span class="label">آخر الجلسات (الأحدث على اليسار)</span><div class="spdots">${dots}</div></div>
+      <div class="spsec"><span class="label">الانتظام خلال آخر ٦ أشهر</span><div class="spbars">${bars}</div></div>
+      <div class="spsec"><span class="label">سجل الحضور</span><div class="splist">${hist}</div></div>`:`<div class="empty">ما فيه حضور مسجل لهالطالب ${per==='all'?'':'في هالفترة'}.</div>`}
+      <div class="spsec spguard"><span class="label">ولي الأمر</span><div class="sprow"><span class="grow"><b>${esc(s.guardian&&!isPhone(s.guardian)?s.guardian:'—')}</b>${s.relation?' · '+esc(s.relation):''}${gPhone(s)?` · <span class="num" dir="ltr">${esc(gPhone(s))}</span>`:''}</span>
+        ${canP&&num?`<a class="btn sm wa" href="${esc(waUrl(num,fill(greet,{'الطالب':s.name})))}" target="_blank" rel="noopener">${WA_ICON} واتساب</a><a class="btn sm" href="tel:${esc(gPhone(s))}">📞 اتصال</a>`:''}</div></div>
+      <div class="spsec"><span class="label">متابعة ولي الأمر</span>${f.claim&&f.claim.at&&Date.now()-Date.parse(f.claim.at)<FU_HOLD?`<div class="sprow"><span class="chip warn">🟡 يتابعه ${esc(f.claim.by)} · ${esc(fuAgo(f.claim.at))}</span></div>`:''}
+        ${flog.length?`<div class="splist">${flog.slice(0,8).map(x=>{const r=FU_RES[x.res]||['•',''];return `<div class="sprow"><span>${r[0]}</span><span class="grow"><b>${esc(x.by)}</b> — ${esc(r[1])}${x.note?' · «'+esc(x.note)+'»':''}</span><span class="num sub">${esc(fuAgo(x.at))}</span></div>`}).join('')}</div>`:'<div class="sub">ما فيه متابعات مسجلة.</div>'}</div>
+      <div class="spsec"><span class="label">ملاحظات الأساتذة</span>
+        ${s.notes?`<div class="spnote"><b>ملاحظة ثابتة:</b> ${esc(s.notes)}</div>`:''}
+        ${tn.map(x=>`<div class="spnote"><b>${esc(x.by)}</b> <span class="num sub">${esc(fuAgo(x.at))}</span>${x.uid===me.uid||can('manageStu')?` <button type="button" class="linkbtn" data-a="spNoteDel" data-v="${id}|${esc(x.at)}">حذف</button>`:''}<div>${esc(x.text)}</div></div>`).join('')}
+        ${canWrite?`<div class="spadd"><input class="input" id="spNoteIn" maxlength="300" placeholder="أضف ملاحظة: مثلاً متميز في الكورة، يحتاج تشجيع، مشكلة مع زميل…"><button type="button" class="btn sm primary" data-a="spNote" data-v="${id}">إضافة</button></div>`:''}</div>
+    </div>
+    <div class="dialog-f"><div class="grow">${canEd?`<button type="button" class="btn" data-a="spEdit" data-v="${id}">✏️ تعديل بيانات الطالب</button>`:''}<button type="button" class="btn primary" data-a="close">تم</button></div></div></div></div>`;
+  M={col:'stuProfile',id};$('#modal').hidden=false}
+Object.assign(Act,{
+  editStu:v=>stuProfile(v),
+  spEdit:v=>{closeModal();openForm('students',v)},
+  spPer:v=>{const[id,k]=v.split('|');UI.spPer=k;stuProfile(id)},
+  spNote:async v=>{const i=$('#spNoteIn'),t=(i&&i.value||'').trim();if(!t)return;const me=fuMe(),f={...(S.follow[v]||{})};f.tnotes=[...(f.tnotes||[]),{uid:me.uid,by:me.by,at:new Date().toISOString(),text:t.slice(0,300)}].slice(-50);
+    S.follow={...S.follow,[v]:f};stuProfile(v);if(await fuSave(v,f))toast('انضافت الملاحظة')},
+  spNoteDel:async v=>{const[id,at]=v.split('|');if(!confirm('تحذف الملاحظة؟'))return;const f={...(S.follow[id]||{})};f.tnotes=(f.tnotes||[]).filter(x=>x.at!==at);S.follow={...S.follow,[id]:f};stuProfile(id);fuSave(id,f)}});
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
