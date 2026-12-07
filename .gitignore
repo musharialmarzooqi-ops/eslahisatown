@@ -4,3 +4,4 @@ backups/
 *.jpg
 __pycache__/
 .wrangler/
+!src/icon-*.png
