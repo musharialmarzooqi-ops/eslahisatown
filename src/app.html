@@ -805,20 +805,6 @@ body.tv-open{overflow:hidden}
 .msrow{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f8fafc;border-radius:10px}
 @media (max-width:600px){.msgrid{grid-template-columns:repeat(2,1fr)}.mscols{grid-template-columns:1fr}.msbar em{display:none}}
 
-.albgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-.albcard{display:flex;flex-direction:column;border:1px solid var(--line,#e3e8ee);border-radius:16px;overflow:hidden;background:#fff;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:start}
-.albcov{position:relative;aspect-ratio:4/3;background:#eef2f6;display:flex;align-items:center;justify-content:center;font-size:34px}
-.albcov img{width:100%;height:100%;object-fit:cover}.albcov em{position:absolute;bottom:8px;inset-inline-start:8px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:12px;padding:3px 9px;border-radius:20px}
-.albmeta{padding:10px 12px;display:flex;flex-direction:column;gap:3px}.albmeta b{font-size:14.5px}
-.albbody{display:block}.albphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:12px}
-.albph{position:relative;aspect-ratio:1;border:3px solid transparent;border-radius:12px;overflow:hidden;padding:0;cursor:pointer;background:#eef2f6}
-.albph img{width:100%;height:100%;object-fit:cover;display:block}.albph.on{border-color:var(--primary,#1f55a3)}
-.albph em{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border-radius:50%;background:var(--primary,#1f55a3);color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
-.apbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-.apprev{background:#e9edf2;border-radius:14px;padding:10px;display:flex;justify-content:center}.apprev canvas{max-width:100%;max-height:62vh;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-.apopts{display:flex;flex-direction:column;gap:8px}
-@media (max-width:700px){.apbody{grid-template-columns:1fr}.albgrid{grid-template-columns:repeat(2,1fr);gap:10px}.albphotos{grid-template-columns:repeat(3,1fr)}}
-
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5254,119 +5240,15 @@ Object.assign(Act,{msOpen:v=>msOpen(v)});
       else if(k==='act'){if(ME().sid)Act.tab('me');else if(S.activities[v])openPrep(v)}
       else if(k==='cal')Act.tab('cal');else if(k==='month')msOpen(v)}catch(e){console.error(e)}},300)})();
 
-/* ---------- صلاحيات خاصة: إرسال التنبيهات + الألبوم (محصورة في أشخاص محددين) ---------- */
+/* ---------- صلاحية خاصة: إرسال التنبيهات (محصورة في أشخاص محددين) ---------- */
 const XC_NAMES=['ابراهيم مطيع','مشاري المرزوقي','سعود الخال','احمد القطان'];
 const xNorm=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
-function canX(k){const m=ME();if(!m.sid)return !!m.owner;const s=S.staff[m.sid];if(!s)return false;const v=s[k==='notify'?'xNotify':'xMedia'];
-  if(v==='1')return true;if(v==='0')return false;if(XC_NAMES.some(n=>xNorm(s.name).includes(n)))return true;return k==='media'&&/إعلام/.test(s.role||'')}
+function canX(k){const m=ME();if(!m.sid)return !!m.owner;const s=S.staff[m.sid];if(!s)return false;const v=s.xNotify;
+  if(v==='1')return true;if(v==='0')return false;return XC_NAMES.some(n=>xNorm(s.name).includes(n))}
 {const _f=FORMS.staff.fields;FORMS.staff.fields=()=>{const f=_f();if(!ME().owner)return f;const o=[['','تلقائي'],['1','نعم'],['0','لا']];
-  return[...f,{sep:'صلاحيات خاصة'},{k:'xNotify',l:'إرسال التنبيهات للعاملين',type:'select',opts:o},{k:'xMedia',l:'الألبوم ومنشورات الإنستقرام',type:'select',opts:o},
-    {note:()=>'«تلقائي»: إبراهيم مطيع، مشاري المرزوقي، سعود الخال وأحمد القطان عندهم الصلاحيتين، واللي وظيفته «إعلامي» يشوف الألبوم.'}]}}
+  return[...f,{sep:'صلاحيات خاصة'},{k:'xNotify',l:'إرسال التنبيهات للعاملين',type:'select',opts:o},
+    {note:()=>'«تلقائي»: إبراهيم مطيع، مشاري المرزوقي، سعود الخال وأحمد القطان يقدرون يرسلون تنبيهات.'}]}}
 {const _o=Act.ntOpen;Act.ntOpen=v=>canX('notify')?_o(v):toast('إرسال التنبيهات لمسؤولي الفرق المحددين فقط.')}
-
-/* ---------- ألبوم الأنشطة + منشور إنستقرام بهوية الجمعية ---------- */
-COLS.push('albumx');S.albumx={};S.album={};
-const AL={cache:{},sel:[],busy:false,all:false,id:''};
-const AP={lay:'grid',size:'portrait',pal:'sec',count:true,title:'',sub:'',cap:''};
-function vAlbum(){if(!canX('media'))return '<section class="sec"><div class="empty">هالصفحة للإعلاميين ومسؤولي الفرق.</div></section>';
-  const t=today(),lim=addDays(t,7),list=Object.entries(S.activities).map(([id,a])=>({id,...a})).filter(a=>a.date&&a.date<=lim&&a.status!=='cancel'&&a.section!=='wahat').sort((a,b)=>b.date.localeCompare(a.date)),show=AL.all?list:list.slice(0,24);
-  return `<section class="sec"><div class="panel"><div class="panel-h"><div><h3>📸 ألبوم الأنشطة</h3><div class="label">ارفع صور كل نشاط، واختر منها وتطلع لك منشور إنستقرام جاهز بهوية الجمعية مع نص المنشور.</div></div></div>
-    <div class="panel-b"><div class="albgrid">${show.map(a=>{const x=S.albumx[a.id]||{};return `<button type="button" class="albcard" data-a="albOpen" data-v="${a.id}">
-      <div class="albcov">${x.cover?`<img src="${x.cover}" alt="">`:'<span>📷</span>'}${x.n?`<em class="num">${x.n} صورة</em>`:''}</div>
-      <div class="albmeta"><b>${esc(a.name)}</b><span class="sub">${esc(fDay(a.date))} ${esc(fDate(a.date))}${SECS[a.section]?' · '+esc(secName(a.section)):''}</span></div></button>`}).join('')||'<div class="empty">ما فيه أنشطة بعد.</div>'}</div>
-    ${list.length>show.length?`<div class="toolbar" style="justify-content:center;margin-top:12px"><button type="button" class="btn" data-a="albAll">عرض كل الأنشطة (${list.length})</button></div>`:''}</div></div></section>`}
-VIEWS.album=vAlbum;
-{const _t=tabsFor;tabsFor=function(){const t=_t();return canX('media')&&!t.some(([k])=>k==='album')?[...t,['album','📸 الألبوم']]:t}}
-async function albLoad(aid,force){if(AL.cache[aid]&&!force)return AL.cache[aid];let l=[];
-  try{if(mode==='live'){const q=await db.collection('album').where('actId','==',aid).get();l=q.docs.map(d=>({id:d.id,...d.data()}))}else l=Object.entries(S.album).map(([id,v])=>({id,...v})).filter(x=>x.actId===aid)}catch(e){console.error(e);toast('تعذّر تحميل الصور.')}
-  l.sort((a,b)=>(a.at||'').localeCompare(b.at||''));return AL.cache[aid]=l}
-async function albShrink(file,max,lim){const im=await loadImg(file),sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
-  c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
-  let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>lim&&q>.4){q-=.08;u=c.toDataURL('image/jpeg',q)}return{u,w:c.width,h:c.height}}
-async function albIdx(aid){const l=AL.cache[aid]||[];const cur=S.albumx[aid]||{};let cover=cur.cover||'';
-  if(!l.length)cover='';else if(!cover||cur.coverOf&&!l.some(x=>x.id===cur.coverOf)){try{const r=await fetch(l[0].data).then(r=>r.blob());cover=(await albShrink(r,360,40000)).u}catch{}}
-  const doc={n:l.length,cover,coverOf:cover?(cur.coverOf&&l.some(x=>x.id===cur.coverOf)?cur.coverOf:l[0].id):'',at:new Date().toISOString()};S.albumx={...S.albumx,[aid]:doc};await put('albumx',aid,doc)}
-async function albOpen(aid){if(!canX('media'))return;AL.id=aid;AL.sel=[];M={col:'album',id:aid};albRender(true);$('#modal').hidden=false;await albLoad(aid);if(M&&M.col==='album'&&AL.id===aid)albRender()}
-function albRender(loading){const a=S.activities[AL.id]||{},l=AL.cache[AL.id]||[];
-  $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-  <div class="dialog-h"><div><h3 id="mtitle">📸 ${esc(a.name||'ألبوم')}</h3><div class="label">${a.date?esc(fDay(a.date)+' '+fDate(a.date)):''} · اضغط على الصور تختارها للمنشور (لين ٤ صور)</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
-  <div class="dialog-b albbody">
-    <div class="toolbar"><label class="btn primary" for="albUp">${AL.busy?'جاري الرفع…':'＋ إضافة صور'}</label><input type="file" id="albUp" accept="image/*" multiple hidden>
-      ${AL.sel.length?`<button type="button" class="btn" data-a="albDesign">🎨 صمّم منشور (${AL.sel.length})</button><button type="button" class="btn danger" data-a="albDel">🗑 حذف المحدد</button><button type="button" class="btn" data-a="albClear">إلغاء التحديد</button>`:l.length?'<button type="button" class="btn" data-a="albDesign">🎨 صمّم منشور</button>':''}</div>
-    ${loading&&!l.length?'<div class="empty">جاري تحميل الصور…</div>':l.length?`<div class="albphotos">${l.map(p=>{const i=AL.sel.indexOf(p.id);return `<button type="button" class="albph ${i>=0?'on':''}" data-a="albSel" data-v="${p.id}"><img src="${p.data}" alt="" loading="lazy">${i>=0?`<em class="num">${i+1}</em>`:''}</button>`}).join('')}</div>`:'<div class="empty">ما فيه صور لهالنشاط. اضغط «إضافة صور» وارفعها من جهازك.</div>'}
-  </div></div></div>`}
-document.addEventListener('change',async e=>{if(e.target.id!=='albUp'||!e.target.files.length||!M||M.col!=='album')return;const files=[...e.target.files].slice(0,30),aid=AL.id,me=fuMe();AL.busy=true;albRender();let ok=0;
-  for(const f of files){try{const{u,w,h}=await albShrink(f,1440,700000),id=uid(),doc={actId:aid,data:u,w,h,at:new Date().toISOString(),by:me.by||''};
-    if(mode!=='live')S.album={...S.album,[id]:doc};if(mode!=='live'||await put('album',id,doc)){(AL.cache[aid]=AL.cache[aid]||[]).push({id,...doc});ok++;if(M&&M.col==='album')albRender()}}catch(er){console.error(er)}}
-  AL.busy=false;await albIdx(aid);if(M&&M.col==='album')albRender();toast(ok?`انرفعت ${ok} صورة 📸`:'تعذّر رفع الصور.')});
-// تصميم المنشور
-const apImgs=()=>{const l=AL.cache[AL.id]||[],s=AL.sel.length?AL.sel.map(id=>l.find(p=>p.id===id)).filter(Boolean):l.slice(0,AP.lay==='hero'?1:4);return s.slice(0,AP.lay==='hero'?1:4)};
-function apPresent(aid,a){const d=S.attendance[attKey('students',a.date,aid)]||Object.values(S.attendance).find(x=>x.group==='students'&&x.date===a.date&&x.activityId===aid);return d?Object.values(d.records||{}).filter(v=>v==='p'||v==='l').length:0}
-function apCaption(aid,a){const n=apPresent(aid,a),sec=SECS[a.section]?secName(a.section):'';
-  return [`✨ ${a.name} ✨`,'',`بحمد الله أقمنا نشاط «${a.name}» يوم ${fDay(a.date)} ${fDate(a.date)}${a.location?' في '+String(a.location).replace(/\.+$/,''):''}${n?` بمشاركة ${n} من الطلاب`:''}.`,...(a.topic?[`وكان موضوعه: ${a.topic}.`]:[]),'','شكراً لكل من شارك وساهم في إنجاحه 🌷','',`#جمعية_الإصلاح #مدينة_عيسى${sec?' #'+sec.replace(/\s+/g,'_'):''} #العمل_الطلابي`].join('\n')}
-function albDesign(){const a=S.activities[AL.id];if(!a)return;AP.title=a.name;AP.sub='تم بحمد الله';AP.cap=apCaption(AL.id,a);M={col:'albpost',id:AL.id};apRender()}
-function apRender(){const opt=(k,v,l)=>`<button type="button" class="btn sm ${AP[k]===v?'primary':''}" data-a="apSet" data-v="${k}|${v}">${l}</button>`;
-  $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-  <div class="dialog-h"><h3 id="mtitle">🎨 منشور إنستقرام</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
-  <div class="dialog-b apbody"><div class="apprev"><canvas id="apCv"></canvas></div>
-    <div class="apopts">
-      <span class="label">الشكل</span><div class="toolbar">${opt('lay','grid','🧩 مجموعة صور')}${opt('lay','hero','🖼️ صورة وحدة')}${opt('lay','strip','🎞️ شرائط')}</div>
-      <span class="label">المقاس</span><div class="toolbar">${opt('size','portrait','منشور طولي')}${opt('size','square','مربع')}${opt('size','story','ستوري')}</div>
-      <span class="label">الألوان</span><div class="toolbar">${opt('pal','sec','لون القسم')}${opt('pal','brand','لون الجمعية')}${opt('pal','night','كحلي')}</div>
-      <label class="field"><span class="label">العنوان</span><input class="input" data-ap="title" value="${esc(AP.title)}"></label>
-      <label class="field"><span class="label">العبارة الصغيرة</span><input class="input" data-ap="sub" value="${esc(AP.sub)}"></label>
-      <label class="ntchk"><input type="checkbox" data-apc ${AP.count?'checked':''}> إظهار عدد الطلاب المشاركين</label>
-      <label class="field"><span class="label">نص المنشور</span><textarea class="input watext" data-ap="cap" dir="rtl" rows="7">${esc(AP.cap)}</textarea></label>
-    </div></div>
-  <div class="dialog-f"><div class="grow"><button type="button" class="btn" data-a="albBack">▶ الألبوم</button><button type="button" class="btn" data-a="apCopy">📋 نسخ النص</button><button type="button" class="btn primary" data-a="apShare">⬇️ حفظ / مشاركة الصورة</button></div></div></div></div>`;apPaint()}
-let AP_T=0;async function apPaint(){const t=++AP_T,c=await apDraw();const cv=$('#apCv');if(t!==AP_T||!cv)return;cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)}
-async function apDraw(){const a=S.activities[AL.id]||{},Bc=brandCfg(),W=1080,H=AP.size==='square'?1080:AP.size==='story'?1920:1350;
-  try{await Promise.all(['800 90px "Baloo Bhaijaan 2"','700 40px "RB"','400 30px "RB"'].map(f=>document.fonts.load(f)))}catch{}
-  const base=AP.pal==='brand'?Bc.brand:AP.pal==='night'?'#16304a':(Bc[{seeds:'seed',maali:'maali',wahat:'wahat'}[a.section]]||Bc.brand),dk=shade(base,-.45),acc='#ffd60a';
-  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';
-  const ims=(await Promise.all(apImgs().map(p=>urlImg(p.data)))).filter(Boolean);
-  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
-  const cover=(im,X,Y,w,h,r)=>{x.save();rr(X,Y,w,h,r);x.clip();const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;x.drawImage(im,X+(w-iw)/2,Y+(h-ih)/2,iw,ih);x.restore()};
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,shade(base,-.15));g.addColorStop(1,dk);x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.globalAlpha=.07;x.strokeStyle='#fff';x.lineWidth=3;for(let i=-H;i<W;i+=70){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.globalAlpha=1;
-  const hero=AP.lay==='hero',sq=AP.size==='square',story=AP.size==='story',P=34,top=P,TT=AP.title||a.name||'';
-  const fit=(t,sz,w)=>{let s=sz;x.font=`800 ${s}px "Baloo Bhaijaan 2"`;while(x.measureText(t).width>w&&s>36){s-=4;x.font=`800 ${s}px "Baloo Bhaijaan 2"`}return s};
-  const L1=await urlImg(img('logo')),L2=SECS[a.section]?await urlImg(img('logo_'+a.section)):null,lh=hero?(sq?100:120):(sq?78:story?104:92),pw=lh*2.6,lw=im=>!im?0:logoInfo(im).circle?lh:Math.min(pw,im.naturalWidth*Math.min(pw/im.naturalWidth,lh/im.naturalHeight));
-  // ترتيب النصوص من تحت لفوق عشان ما تتداخل
-  const ts=fit(TT,sq?84:story?110:96,W-112),iy=H-(story?(hero?230:120):sq?52:64),TB=iy-(sq?54:62),pillY=TB-ts-(sq?64:72),logoY=hero?50:pillY-20-lh,bandTop=hero?H:logoY-22,areaH=hero?H:bandTop-16;
-  if(!ims.length){x.fillStyle='rgba(255,255,255,.12)';rr(P,P,W-2*P,areaH-P,36);x.fill();x.fillStyle='rgba(255,255,255,.7)';x.font='700 40px "RB"';x.textAlign='center';x.fillText('📷 اختر صور من الألبوم',W/2,areaH/2)}
-  else if(hero){cover(ims[0],0,0,W,H,0);const st=pillY-120,sh=x.createLinearGradient(0,st,0,H);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.45,dk+'cc');sh.addColorStop(1,dk);x.fillStyle=sh;x.fillRect(0,st,W,H-st)}
-  else{const gp=14,w=W-2*P,h=areaH-top,n=ims.length;
-    if(AP.lay==='strip'){const sw=(w-gp*(n-1))/n;ims.forEach((im,i)=>cover(im,W-P-sw*(i+1)-gp*i,top,sw,h,28))}
-    else if(n===1)cover(ims[0],P,top,w,h,32);
-    else if(n===2){const hw=(w-gp)/2;cover(ims[0],W-P-hw,top,hw,h,28);cover(ims[1],P,top,hw,h,28)}
-    else if(n===3){const bw=Math.round(w*.58),sw=w-bw-gp,sh=(h-gp)/2;cover(ims[0],W-P-bw,top,bw,h,28);cover(ims[1],P,top,sw,sh,28);cover(ims[2],P,top+sh+gp,sw,sh,28)}
-    else{const hw=(w-gp)/2,hh=(h-gp)/2;[[W-P-hw,top],[P,top],[W-P-hw,top+hh+gp],[P,top+hh+gp]].forEach(([X,Y],i)=>cover(ims[i],X,Y,hw,hh,28))}}
-  // الشعارات: شعار الجمعية يمين دايماً
-  let lx=W-50;const tw=lw(L1)+(L2?lw(L2)+26:0);
-  if(hero&&tw){x.save();x.fillStyle='rgba(0,0,0,.28)';rr(W-50-tw-24,logoY-14,tw+48,lh+28,30);x.fill();x.restore()}
-  if(L1){lx-=lw(L1);drawLogo(x,L1,lx,logoY,lw(L1),lh,true,'right');lx-=26}if(L2){lx-=lw(L2);drawLogo(x,L2,lx,logoY,lw(L2),lh,true,'left')}
-  const R=W-56;x.textAlign='right';x.textBaseline='alphabetic';
-  if(AP.sub){x.font='700 36px "RB"';const sw=x.measureText(AP.sub).width+44;x.fillStyle=acc;rr(R-sw,pillY,sw,58,29);x.fill();x.fillStyle=dk;x.fillText(AP.sub,R-22,pillY+41)}
-  const n=apPresent(AL.id,a);if(AP.count&&n){x.font='700 34px "RB"';const t=`👦 ${n} طالب شاركوا`,w2=x.measureText(t).width+40;x.fillStyle='rgba(255,255,255,.18)';rr(56,pillY,w2,58,29);x.fill();x.fillStyle='#fff';x.textAlign='left';x.fillText(t,76,pillY+41);x.textAlign='right'}
-  x.font=`800 ${ts}px "Baloo Bhaijaan 2"`;x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=12;x.fillText(TT,R,TB);x.shadowBlur=0;
-  const info=[a.date?`📅 ${fDay(a.date)} ${fDate(a.date)}`:'',a.location?'📍 '+String(a.location).replace(/\.+$/,''):''].filter(Boolean).join('   ');
-  x.font=`400 ${sq?30:32}px "RB"`;x.fillStyle='rgba(255,255,255,.9)';if(info){let t=info;while(x.measureText(t+'…').width>W-112&&t.length>10)t=t.slice(0,-1);x.fillText(t===info?t:t+'…',R,iy)}
-  return c}
-document.addEventListener('input',e=>{if(!M||M.col!=='albpost')return;const k=e.target.dataset&&e.target.dataset.ap;if(!k)return;AP[k]=e.target.value;if(k!=='cap'){clearTimeout(AP._t);AP._t=setTimeout(apPaint,150)}});
-document.addEventListener('change',e=>{if(!M||M.col!=='albpost'||!e.target.hasAttribute('data-apc'))return;AP.count=e.target.checked;apPaint()});
-Object.assign(Act,{
-  albOpen:v=>albOpen(v),albAll:()=>{AL.all=true;render()},
-  albSel:v=>{const i=AL.sel.indexOf(v);if(i>=0)AL.sel.splice(i,1);else if(AL.sel.length<4)AL.sel.push(v);else return toast('أقصى شي ٤ صور للمنشور.');albRender()},
-  albClear:()=>{AL.sel=[];albRender()},
-  albDel:async()=>{if(!AL.sel.length||!confirm(`تحذف ${AL.sel.length} صورة؟`))return;const aid=AL.id;for(const id of AL.sel){if(mode!=='live'){const o={...S.album};delete o[id];S.album=o}if(mode!=='live'||await del('album',id))AL.cache[aid]=(AL.cache[aid]||[]).filter(p=>p.id!==id)}AL.sel=[];albRender();await albIdx(aid);toast('انحذفت الصور')},
-  albDesign:()=>{if(!(AL.cache[AL.id]||[]).length)return toast('ارفع صور أول.');albDesign()},
-  albBack:()=>{M={col:'album',id:AL.id};albRender()},
-  apSet:v=>{const[k,val]=v.split('|');AP[k]=val;apRender()},
-  apCopy:async()=>{try{await navigator.clipboard.writeText(AP.cap);toast('انسخ نص المنشور ✅')}catch{toast('ما قدرت أنسخ، انسخه يدوي.')}},
-  apShare:async()=>{const a=S.activities[AL.id]||{},c=await apDraw(),blob=await new Promise(r=>c.toBlob(r,'image/png')),fn=`منشور ${a.name||''}.png`;
-    try{const file=new File([blob],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:AP.cap});return}}catch(er){if(er&&er.name==='AbortError')return}
-    try{await navigator.clipboard.writeText(AP.cap)}catch{}await savePng(c,fn.replace(/\.png$/,''))}});
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
