@@ -794,6 +794,7 @@ body.tv-open{overflow:hidden}
 .ntchk{display:flex;align-items:center;gap:8px;font-size:14px}.ntchk input{width:18px;height:18px}.ntprog{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ntprog b{font-size:22px}.ntbar{flex:1;min-width:120px;height:10px;border-radius:6px;background:var(--line);overflow:hidden}.ntbar i{display:block;height:100%;background:#16a34a}
 .ntnext{font-size:17px;padding:14px;justify-content:center}.ntdone{padding:14px;text-align:center;font-weight:800;color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent);border-radius:12px}
 .ntban{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:color-mix(in srgb,#f59e0b 13%,var(--surface));border:1.5px solid color-mix(in srgb,#f59e0b 45%,transparent)}.ntban-i{font-size:26px}.ntban .grow{flex:1;min-width:0}.ntban-t{white-space:pre-wrap;margin-top:4px;font-size:14px}.ntban .sub{font-size:12px;color:var(--muted)}
+.pushcard{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:color-mix(in srgb,#2563eb 9%,var(--surface));border:1.5px solid color-mix(in srgb,#2563eb 35%,transparent);flex-wrap:wrap}.pushcard.on{background:color-mix(in srgb,#16a34a 9%,var(--surface));border-color:color-mix(in srgb,#16a34a 35%,transparent)}.pushcard-i{font-size:26px}.pushcard .grow{flex:1;min-width:180px}.pushcard .sub{font-size:13px;color:var(--muted)}.pushres{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#2563eb 9%,transparent)}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5071,6 +5072,60 @@ function ntBanner(){const me=ME();if(!me.sid)return'';
 {const _vh=vHome;vHome=function(){const h=_vh(),adm=can('manageStaff')?`<div class="toolbar" style="justify-content:flex-start"><button class="btn sm" data-a="ntOpen">📣 تنبيه للعاملين</button></div>`:'';
   return h.replace('<section class="sec">',`<section class="sec">${ntBanner()}`).replace('<div class="kpis">',adm+'<div class="kpis">')};VIEWS.home=vHome;
  VIEWS.me=()=>{const h=vPortal(ME().sid),b=ntBanner();return b?(h.includes('<section class="sec">')?h.replace('<section class="sec">',`<section class="sec">${b}`):b+h):h}}
+
+/* ---------- إشعارات الجوال (Web Push): يطلع إشعار على الشاشة، والضغط عليه يفتح الموقع ---------- */
+const PUSH_API='/api/push',PUSH={ok:null,key:'',has:new Set()};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const pushWho=()=>{const m=ME();if(m.sid)return m.sid;const u=FBX&&FBX.auth&&FBX.auth.currentUser;return u?'admin_'+u.uid:''};
+async function pushCheck(){if(PUSH.ok!==null)return PUSH.ok;if(!FBX||!('serviceWorker' in navigator)){return PUSH.ok=false}
+  try{const r=await fetch(PUSH_API+'?op=key');const j=await r.json();PUSH.key=j.key||'';PUSH.ok=!!PUSH.key}catch{PUSH.ok=false}
+  if(PUSH.ok)navigator.serviceWorker.register('/sw.js').catch(()=>{});schedule();return PUSH.ok}
+const pushOn=()=>typeof Notification!=='undefined'&&Notification.permission==='granted'&&store.get('sas.push')==='1';
+function pushCard(){if(PUSH.ok===null){pushCheck();return''}if(!PUSH.ok||!pushWho()||pushOn())return'';
+  const hide=+store.get('sas.pushHide')||0;if(Date.now()-hide<5*864e5)return'';
+  const denied=typeof Notification!=='undefined'&&Notification.permission==='denied';
+  return `<div class="pushcard"><div class="pushcard-i">🔔</div><div class="grow"><b>فعّل إشعارات الجوال</b><div class="sub">${denied?'الإشعارات مقفلة لهالموقع من إعدادات المتصفح. افتح الإعدادات وسمح بالإشعارات.':'توصلك تنبيهات الإدارة على شاشة جوالك، وتضغط عليها تفتح الموقع على طول.'}</div></div>
+    ${denied?'':`<button type="button" class="btn sm primary" data-a="pushEnable">تفعيل</button>`}<button type="button" class="btn sm" data-a="pushLater">لاحقاً</button></div>`}
+function pushIosHelp(){M={col:'pushhelp'};$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="dialog-h"><h3 id="mtitle">🔔 تفعيل الإشعارات على الآيفون والآيباد</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+  <div class="dialog-b" style="display:block;line-height:2">أبل تسمح بإشعارات المواقع بس إذا انضاف الموقع للشاشة الرئيسية:
+    <ol style="margin:8px 0;padding-inline-start:22px"><li>افتح الموقع في <b>سفاري</b>.</li><li>اضغط زر <b>المشاركة</b> <span style="font-size:20px">⬆️</span> تحت أو فوق.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح الموقع من <b>الأيقونة الجديدة</b> على الشاشة، وسجّل دخولك.</li><li>اضغط <b>«تفعيل»</b> في بطاقة الإشعارات.</li></ol>
+    <div class="label">يحتاج نظام iOS 16.4 أو أحدث.</div></div>
+  <div class="dialog-f"><div class="grow"><button type="button" class="btn primary" data-a="close">تمام</button></div></div></div></div>`;$('#modal').hidden=false}
+async function pushSubscribe(){const who=pushWho();if(!who)return toast('سجّل دخولك أول.');
+  if(isIOS()&&!isStandalone())return pushIosHelp();
+  if(!('PushManager' in window)||typeof Notification==='undefined')return toast('هالمتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري الحديث.');
+  if(!await pushCheck())return toast('الإشعارات تشتغل من رابط الموقع الرسمي بس.');
+  const perm=await Notification.requestPermission();if(perm!=='granted'){schedule();return toast('ما تم السماح بالإشعارات.')}
+  try{const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    const k=Uint8Array.from(atob(PUSH.key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-PUSH.key.length%4)%4)),c=>c.charCodeAt(0));
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+    const j=sub.toJSON(),ref=FBX.fs.collection('pushsubs').doc(who),cur=await ref.get().catch(()=>null);let list=[];try{list=JSON.parse(cur&&cur.exists?cur.data().json||'[]':'[]')}catch{}
+    list=[...list.filter(x=>x.endpoint!==j.endpoint),{endpoint:j.endpoint,keys:j.keys,ua:navigator.userAgent.slice(0,80),at:new Date().toISOString()}].slice(-6);
+    await ref.set({json:JSON.stringify(list),updatedAt:new Date().toISOString()});store.set('sas.push','1');schedule();toast('تم تفعيل الإشعارات على هالجهاز 🔔')}
+  catch(e){console.error(e);toast('تعذّر تفعيل الإشعارات. حاول مرة ثانية.')}}
+async function pushSend(msgs){if(!FBX||!msgs.length)return null;try{if(!await pushCheck())return null;const token=await FBX.auth.currentUser.getIdToken();
+  const r=await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'send',token,pid:FB_CONFIG.projectId,msgs})});if(!r.ok)return null;const j=await r.json();
+  for(const g of j.gone||[]){try{const ref=FBX.fs.collection('pushsubs').doc(g.to),d=await ref.get();if(d.exists){const l=JSON.parse(d.data().json||'[]').filter(x=>x.endpoint!==g.endpoint);await ref.set({json:JSON.stringify(l),updatedAt:new Date().toISOString()})}}catch{}}
+  return j.sent||{}}catch{return null}}
+async function pushWhoHas(){if(!FBX)return;try{const q=await FBX.fs.collection('pushsubs').get();PUSH.has=new Set(q.docs.filter(d=>{try{return JSON.parse(d.data().json||'[]').length>0}catch{return false}}).map(d=>d.id))}catch{}}
+Object.assign(Act,{pushEnable:()=>pushSubscribe(),pushLater:()=>{store.set('sas.pushHide',String(Date.now()));schedule()},
+  pushTest:async()=>{const w=pushWho(),r=await pushSend([{to:w,title:'🔔 تجربة',body:'الإشعارات شغالة على هالجهاز ✅',url:'/'}]);toast(r&&r[w]?'انرسل إشعار تجريبي، شيك على جوالك.':'ما وصل. تأكد إن الإشعارات مفعّلة.')}});
+// بطاقة التفعيل في الرئيسية وصفحتي
+{const _h=VIEWS.home,_m=VIEWS.me;VIEWS.home=()=>{const h=_h(),c=pushCard();return c?h.replace('<section class="sec">','<section class="sec">'+c):h};
+ VIEWS.me=()=>{const h=_m(),c=pushCard()||(PUSH.ok&&pushOn()?`<div class="pushcard on"><div class="pushcard-i">🔔</div><div class="grow"><b>الإشعارات مفعّلة على هالجهاز</b></div><button type="button" class="btn sm" data-a="pushTest">جرّب</button></div>`:'');return c?(h.includes('<section class="sec">')?h.replace('<section class="sec">','<section class="sec">'+c):c+h):h}}
+// الإرسال مع التنبيه
+{const _go=Act.ntGo,_open=ntOpen;NT.push=true;
+ ntOpen=function(v){_open(v);pushWhoHas().then(()=>{if(M&&M.col==='notice')ntRender()})};Act.ntOpen=v=>ntOpen(v||'');
+ Act.ntGo=async()=>{await _go();NT.pushed=null;if(NT.push&&NT.to.size){const me=fuMe(),msgs=[...NT.to].map(id=>({to:id,title:'📣 تنبيه من '+me.by,body:NT.text.replace(/\{الاسم\}/g,((S.staff[id]||{}).name||'').split(' ')[0]).replace(/^السلام عليكم[^\n]*\n/,'').trim(),url:'/'}));
+   NT.pushing=true;ntRender();const r=await pushSend(msgs);NT.pushing=false;NT.pushed=r||{};ntRender();const n=Object.keys(NT.pushed).length;toast(n?`وصل إشعار على جوال ${n} من العاملين 🔔`:'ما وصل إشعار لأحد (ما فيه أحد مفعّل الإشعارات).')}}}
+{const _r=ntRender;ntRender=function(){_r();const b=$('#modal .ntbody');if(!b)return;
+  if(NT.step===1){const chk=b.querySelector('.ntchk');if(chk&&!b.querySelector('[data-ntpush]'))chk.insertAdjacentHTML('afterend',`<label class="ntchk"><input type="checkbox" data-ntpush ${NT.push?'checked':''}> 🔔 إشعار على جوالاتهم (يوصل بس للي مفعّلين الإشعارات)</label>`);
+    b.querySelectorAll('[data-ntp]').forEach(i=>{if(PUSH.has.has(i.dataset.ntp)){const sm=i.closest('.ntp').querySelector('small');if(sm)sm.insertAdjacentHTML('beforeend',' · 🔔 مفعّل')}})}
+  else{const pr=b.querySelector('.ntprog');if(pr)pr.insertAdjacentHTML('beforebegin',NT.pushing?`<div class="pushres">⏳ جاري إرسال الإشعارات…</div>`:NT.pushed?`<div class="pushres">🔔 وصل إشعار على جوال <b>${Object.keys(NT.pushed).length}</b> من ${NT.to.size}. ${Object.keys(NT.pushed).length<NT.to.size?'الباقين أرسل لهم واتساب تحت:':''}</div>`:'');
+    if(NT.pushed)b.querySelectorAll('.ntlist .ntp').forEach(el=>{const a=el.querySelector('[data-a="ntSend"]');if(a&&NT.pushed[a.dataset.v]){const g=el.querySelector('.grow');if(g)g.insertAdjacentHTML('beforeend','<small>🔔 وصله إشعار</small>')}})}}}
+document.addEventListener('change',e=>{if(M&&M.col==='notice'&&e.target.hasAttribute&&e.target.hasAttribute('data-ntpush'))NT.push=e.target.checked});
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);

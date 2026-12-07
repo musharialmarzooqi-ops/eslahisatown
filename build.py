@@ -10,7 +10,13 @@ src = src.replace(a, "const FB_CONFIG=" + json.dumps(cfg["firebase"], separators
 src = src.replace(b, "const FB_ADMINS=" + json.dumps(cfg["admins"]) + ";")
 head = ('<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>سجل العمل الطلابي</title><meta name="theme-color" content="#0b7a3e"></head><body>\n')
+        '<title>سجل العمل الطلابي</title><meta name="theme-color" content="#0b7a3e">'
+        '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">'
+        '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
+        '<meta name="apple-mobile-web-app-title" content="العمل الطلابي"></head><body>\n')
 out = root / "dist"; out.mkdir(exist_ok=True)
 (out / "index.html").write_text(head + src + "\n</body></html>", encoding="utf-8")
+import shutil
+for f in ("sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"):
+    shutil.copy(root / "src" / f, out / f)
 print("built", out / "index.html")

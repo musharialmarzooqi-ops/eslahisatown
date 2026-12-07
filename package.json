@@ -4,5 +4,8 @@
   "scripts": {
     "build": "python3 build.py",
     "deploy": "python3 build.py && npx wrangler deploy"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
   }
 }
