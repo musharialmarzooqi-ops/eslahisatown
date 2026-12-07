@@ -40,6 +40,7 @@ A single-page web app (one HTML file with all the CSS and JS) that manages stude
   - Layers via `L(key,fn)` + `psCompose`. Per-element settings: `o.el[key]={dx,dy,s,r,op,col,hide}`.
   - Free items in `o.items`. Vector art in `psArt`/`PS_ARTS`. Templates in `PS_TPLS`.
   - Live preview `#psCv` with drag and pinch.
+  - Pro layouts (v100, `psProDraw`, wraps `drawPoster`): `mega` (huge title + big art), `duo` (duotone photo via `psDuotone`), `fade` (photo melting into the colour, accent pills). Templates `pro_*` at the top of `PS_TPLS`. Options `kash` (auto tatweel via `psKash`) and `duo` (mono/acc). Fonts added: Baloo Bhaijaan 2, Alexandria. Footer handles: settings `insta` and `insta2`.
 - AI features were removed at the user's request. Don't bring them back unless he asks.
 
 ## Working rules
