@@ -1869,8 +1869,8 @@ async function drawPoster(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONT
   const decoNow=()=>psDeco(x,W,H,k,o.deco,{seed:a.id||a.name,acc,base,light});decoNow();
   // ---- logos
   const lg=o.logos||'both',L1=lg==='none'?null:await urlImg(img('logo')),L2=lg==='both'&&SECS[a.section]?await urlImg(img('logo_'+a.section)):null;const lh=Math.round(104*k),ly=Math.round(64*k);
-  const plate=(im,X,alignRight)=>L(alignRight?'logoR':'logoL',()=>{const pw=lh*2.6;drawLogo(x,im,alignRight?X-pw:X,ly,pw,lh,!light||!!photo,alignRight?'right':'left')});
-  if(L2)plate(L2,W-64,true);if(L1)plate(L1,64,false);
+  const plate=(im,X,alignRight,key)=>L(key,()=>{const pw=lh*2.6;drawLogo(x,im,alignRight?X-pw:X,ly,pw,lh,!light||!!photo,alignRight?'right':'left')});
+  if(L1)plate(L1,W-64,true,'logoL');if(L2)plate(L2,64,false,'logoR');
   const topY=(L1||L2)?ly+lh+Math.round(30*k):ly+Math.round(10*k);
   // ---- shared pieces
   const TL=PS_TILES[o.kind||'announce']||PS_TILES.announce,tiles=[TX.date.trim()?[...TL[0],TX.date.trim()]:null,TX.time.trim()?[...TL[1],TX.time.trim()]:null,TX.place.trim()?[...TL[2],TX.place.trim()]:null].filter(Boolean);
@@ -2000,7 +2000,7 @@ async function drawPoster(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONT
     else{const g=x.createLinearGradient(W,0,0,cutA);g.addColorStop(0,shade(base,.18));g.addColorStop(1,md);x.fillStyle=g;x.fillRect(0,0,W,cutA);x.restore();lattice('#ffffff',.09,()=>{x.beginPath();x.moveTo(0,0);x.lineTo(W,0);x.lineTo(W,cutB);x.lineTo(0,cutA);x.closePath()});x.save();
       decoNow();const er=Math.round(Math.min(150*k*MS,(cutB-topY)*.42));emojiDisc(W/2,topY+(cutB-topY)/2+Math.round(10*k),er,'#ffffff')}
     x.restore();
-    if(L2)plate(L2,W-64,true);if(L1)plate(L1,64,false);
+    if(L1)plate(L1,W-64,true,'logoL');if(L2)plate(L2,64,false,'logoR');
     x.save();x.beginPath();x.moveTo(0,cutA);x.lineTo(W,cutB);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=light?'#ffffff':dk;x.fill();x.restore();
     x.save();x.strokeStyle=acc;x.lineWidth=12*k;x.beginPath();x.moveTo(0,cutA+6*k);x.lineTo(W,cutB+6*k);x.stroke();x.restore();
     if(badge)L('badge',()=>{const bx=Math.round(210*k),by=cutA-Math.round(70*k),br=Math.round(104*k);x.save();x.translate(bx,by);x.rotate(-.14);x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=24;x.shadowOffsetY=8;x.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,rr2=i%2?br*.9:br;x.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}x.closePath();x.fillStyle=acc;x.fill();x.shadowBlur=0;x.shadowOffsetY=0;
@@ -3051,7 +3051,7 @@ async function drawMonthPoster(){const Bc=brandCfg(),fnt=Bc.font;try{await Promi
   x.save();x.strokeStyle=light?shade(base,.6):'rgba(255,255,255,.22)';x.lineWidth=2;rr(28,28,W-56,H-56,40);x.stroke();x.restore();
   const L1=await urlImg(img('logo')),L2=SECS[MP.sec]?await urlImg(img('logo_'+MP.sec)):null,lh=Math.round(96*k),ly=Math.round(60*k);
   const plate=(im,X,alignRight)=>{const pw=lh*2.6;drawLogo(x,im,alignRight?X-pw:X,ly,pw,lh,!light,alignRight?'right':'left')};
-  if(L2)plate(L2,W-64,true);if(L1)plate(L1,64,false);
+  if(L1)plate(L1,W-64,true,'logoL');if(L2)plate(L2,64,false,'logoR');
   let y=ly+lh+Math.round(60*k);x.textAlign='center';x.textBaseline='alphabetic';
   x.font=`700 ${Math.round(30*k)}px ${BF}`;x.fillStyle=acc;x.fillText(fit(MP.sub||mpSubDef(),W-200),W/2,y);y+=Math.round(28*k);
   const fs=Math.round(96*k);x.font=`700 ${fs}px ${DF}`;x.fillStyle=ink;if(!light){x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=18;x.shadowOffsetY=4}x.fillText(fit(MP.title||mpTitleDef(),W-160),W/2,y+fs*.9);x.shadowBlur=0;x.shadowOffsetY=0;x.shadowColor='transparent';y+=fs*1.1;
@@ -4631,8 +4631,9 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
   // ---- logos (centered)
   const lg=o.logos||'both',L1=lg==='none'?null:await urlImg(img('logo')),L2=lg==='both'&&SECS[a.section]?await urlImg(img('logo_'+a.section)):null;
   const lh=Math.round(104*k),ly=Math.round(58*k),pw=lh*2.6,lwOf=im=>{if(!im)return 0;if(logoInfo(im).circle)return lh;return Math.min(pw,im.naturalWidth*Math.min(pw/im.naturalWidth,lh/im.naturalHeight))};
-  const logos=()=>{const w1=lwOf(L1),w2=lwOf(L2),gap=L1&&L2?Math.round(26*k):0,tot=w1+w2+gap,x0=(W-tot)/2;
-    if(L2)L('logoR',()=>drawLogo(x,L2,x0+w1+gap,ly,w2,lh,!onLight,'left'));if(L1)L('logoL',()=>drawLogo(x,L1,x0,ly,w1,lh,!onLight,'right'))};
+  // association logo (L1) always on the right; section logo next to it on the left
+  const logos=()=>{const w1=lwOf(L1),w2=lwOf(L2),gap=L1&&L2?Math.round(26*k):0,tot=w1+w2+gap,x0=L1&&!L2?W-Math.round(64*k)-w1:(W-tot)/2;
+    if(L1)L('logoL',()=>drawLogo(x,L1,x0+w2+gap,ly,w1,lh,!onLight,'right'));if(L2)L('logoR',()=>drawLogo(x,L2,x0,ly,w2,lh,!onLight,'left'))};
   const topY=(L1||L2)?ly+lh+Math.round(34*k):ly+Math.round(10*k);
   // ---- text pieces
   const titleCol=onLight?shade(base,-.28):'#ffffff',subCol=onLight?base:acc;
@@ -4752,7 +4753,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
     {const g=grad(hb,H,[[0,base],[1,dk]]);x.fillStyle=g;x.fillRect(0,hb,W,H-hb);x.fillStyle=acc;x.fillRect(0,hb,W,Math.round(6*k))}
     grain(.07);x.save();x.globalAlpha=1;x.restore();
     // logos on light top → draw as on light
-    {const w1=lwOf(L1),w2=lwOf(L2),gap=L1&&L2?Math.round(26*k):0,tot=w1+w2+gap,x0=(W-tot)/2;if(L2)L('logoR',()=>drawLogo(x,L2,x0+w1+gap,ly,w2,lh,false,'left'));if(L1)L('logoL',()=>drawLogo(x,L1,x0,ly,w1,lh,false,'right'))}
+    {const w1=lwOf(L1),w2=lwOf(L2),gap=L1&&L2?Math.round(26*k):0,tot=w1+w2+gap,x0=L1&&!L2?W-Math.round(64*k)-w1:(W-tot)/2;if(L1)L('logoL',()=>drawLogo(x,L1,x0+w2+gap,ly,w1,lh,false,'right'));if(L2)L('logoR',()=>drawLogo(x,L2,x0,ly,w2,lh,false,'left'))}
     const heroCy=topY+(hb-topY)*.52,heroSz=Math.min((hb-topY)*.78,W*.5)*MS;hero(W/2,heroCy,heroSz,true);
     // side badges
     const stage=(TX.stage||'').trim(),price=(TX.price||'').trim(),col=shade(base,-.25),sx=Math.round(150*k),by=topY+Math.round(40*k);
