@@ -9,7 +9,7 @@
 
 ## What the project is
 A single-page web app (one HTML file with all the CSS and JS) that manages student activities: activities, students, parents, staff, finance, reviews, settings and backups, plus an activity poster designer.
-- Live site: https://eslahisatown.mushari-almarzooqi.workers.dev (Cloudflare Workers static assets, worker name `eslahisatown`).
+- Live site: https://eslahisatown.netlify.app (Netlify, built from GitHub `main` via `netlify.toml`). Also still on https://eslahisatown.mushari-almarzooqi.workers.dev (Cloudflare Workers static assets, worker name `eslahisatown`).
 - Data: Firebase project `eslah-isa-town` (Firestore + Auth).
 - Admins: mushari.almarzooqi@gmail.com, ahmed.k.alqattan@gmail.com (in `config.json`).
 

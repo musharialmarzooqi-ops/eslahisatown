@@ -1,0 +1,4 @@
+# Netlify: يبني dist/index.html من src/app.html وينشره
+[build]
+  command = "python3 build.py"
+  publish = "dist"
