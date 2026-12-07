@@ -795,6 +795,16 @@ body.tv-open{overflow:hidden}
 .ntnext{font-size:17px;padding:14px;justify-content:center}.ntdone{padding:14px;text-align:center;font-weight:800;color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent);border-radius:12px}
 .ntban{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:color-mix(in srgb,#f59e0b 13%,var(--surface));border:1.5px solid color-mix(in srgb,#f59e0b 45%,transparent)}.ntban-i{font-size:26px}.ntban .grow{flex:1;min-width:0}.ntban-t{white-space:pre-wrap;margin-top:4px;font-size:14px}.ntban .sub{font-size:12px;color:var(--muted)}
 .pushcard{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:color-mix(in srgb,#2563eb 9%,var(--surface));border:1.5px solid color-mix(in srgb,#2563eb 35%,transparent);flex-wrap:wrap}.pushcard.on{background:color-mix(in srgb,#16a34a 9%,var(--surface));border-color:color-mix(in srgb,#16a34a 35%,transparent)}.pushcard-i{font-size:26px}.pushcard .grow{flex:1;min-width:180px}.pushcard .sub{font-size:13px;color:var(--muted)}.pushres{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#2563eb 9%,transparent)}
+.msbar{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line,#dfe6ee);background:linear-gradient(90deg,#eef7f1,#fff);border-radius:16px;padding:12px 16px;cursor:pointer;font:inherit;color:inherit}
+.msbar span{font-size:22px}.msbar b{font-size:15px}.msbar em{margin-inline-start:auto;font-style:normal;color:var(--muted,#667);font-size:13px}
+.msnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.msnav b{font-size:17px}
+.msbody{display:block}.msgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mscard{background:#f6f9fc;border:1px solid var(--line,#e3e8ee);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.mscard span{font-size:20px}.mscard b{font-size:22px}.mscard em{font-style:normal;font-size:12.5px;color:var(--muted,#667)}.mscard small{font-size:11.5px;font-weight:600}.mscard small.up{color:#16803c}.mscard small.down{color:#c0392b}
+.mssec{margin-top:14px;display:flex;flex-direction:column;gap:6px}.mschips{display:flex;flex-wrap:wrap;gap:6px}.mscols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.msrow{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f8fafc;border-radius:10px}
+@media (max-width:600px){.msgrid{grid-template-columns:repeat(2,1fr)}.mscols{grid-template-columns:1fr}.msbar em{display:none}}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5126,6 +5136,109 @@ Object.assign(Act,{pushEnable:()=>pushSubscribe(),pushLater:()=>{store.set('sas.
   else{const pr=b.querySelector('.ntprog');if(pr)pr.insertAdjacentHTML('beforebegin',NT.pushing?`<div class="pushres">⏳ جاري إرسال الإشعارات…</div>`:NT.pushed?`<div class="pushres">🔔 وصل إشعار على جوال <b>${Object.keys(NT.pushed).length}</b> من ${NT.to.size}. ${Object.keys(NT.pushed).length<NT.to.size?'الباقين أرسل لهم واتساب تحت:':''}</div>`:'');
     if(NT.pushed)b.querySelectorAll('.ntlist .ntp').forEach(el=>{const a=el.querySelector('[data-a="ntSend"]');if(a&&NT.pushed[a.dataset.v]){const g=el.querySelector('.grow');if(g)g.insertAdjacentHTML('beforeend','<small>🔔 وصله إشعار</small>')}})}}}
 document.addEventListener('change',e=>{if(M&&M.col==='notice'&&e.target.hasAttribute&&e.target.hasAttribute('data-ntpush'))NT.push=e.target.checked});
+
+/* ---------- تذكيرات تلقائية + إشعار المهام + ملخص شهري ---------- */
+// تسجيل الجهاز عند الدالة (Netlify Blobs) عشان التذكيرات التلقائية توصله
+async function pushRegSub(){try{if(!pushOn()||!await pushCheck()||!FBX||!FBX.auth.currentUser)return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
+  const token=await FBX.auth.currentUser.getIdToken();await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'sub',token,who:pushWho(),sub:sub.toJSON()})})}catch{}}
+{const _s=pushSubscribe;pushSubscribe=async function(){await _s();if(pushOn())pushRegSub()}}
+const PN={last:'',busy:false,reg:false};
+const pnAt=(d,hm)=>Date.parse(`${d}T${hm||'00:00'}:00+03:00`);
+const pnLive=x=>S.staff[x]&&!S.staff[x].left&&S.staff[x].status!=='left';
+function pnPeople(a){const s=new Set();if(a.supervisor)s.add(a.supervisor);
+  (a.tasks||[]).forEach(t=>String(t.title||'').trim()&&(t.staff||[]).forEach(x=>s.add(x)));
+  (a.agenda||[]).forEach(r=>String(r.title||'').trim()&&(r.staff||[]).forEach(x=>s.add(x)));
+  (a.checklist||[]).forEach(i=>i.staff&&s.add(i.staff));return[...s].filter(pnLive)}
+function pnAttDone(a,id){const has=d=>d&&d.group==='students'&&Object.keys(d.records||{}).length>0;if(has(S.attendance[attKey('students',a.date,id)]))return true;
+  const docs=Object.values(S.attendance).filter(d=>has(d)&&d.date===a.date);if(docs.some(d=>d.activityId===id))return true;
+  const same=Object.values(S.activities).filter(x=>x.date===a.date&&x.status!=='cancel').length;return same===1&&docs.some(d=>!d.activityId)}
+const pnWhen=(d,s,e)=>`${fDay(d)} ${fDate(d)}${s?' · '+timeAr(s)+(e?' – '+timeAr(e):''):''}`;
+function pnBuild(){const now=Date.now(),t0=addDays(today(),-1),t1=addDays(today(),35),I=[];
+  Object.entries(S.activities).forEach(([id,a])=>{if(!a||!a.date||a.status==='cancel'||a.section==='wahat'||a.date<t0||a.date>t1)return;
+    const ppl=pnPeople(a);if(!ppl.length)return;const st=a.start||'',beg=pnAt(a.date,st||'16:00'),loc=a.location?'\n📍 '+String(a.location).replace(/\.+$/,''):'',url='/?go=act:'+id;
+    ppl.forEach(sid=>{const L=[];if(a.supervisor===sid)L.push('⭐ أنت مسؤول النشاط');
+      const tk=(a.tasks||[]).filter(t=>(t.staff||[]).includes(sid)&&String(t.title||'').trim()).map(t=>t.title);if(tk.length)L.push('📋 مهامك: '+tk.join('، '));
+      const sg=(a.agenda||[]).filter(r=>(r.staff||[]).includes(sid)&&String(r.title||'').trim()).map(r=>r.title);if(sg.length)L.push('🎤 فقراتك: '+sg.join('، '));
+      const pr=(a.checklist||[]).filter(i=>i.staff===sid&&!i.done&&String(i.item||'').trim()).map(i=>i.item+(i.qty?' ('+i.qty+')':''));if(pr.length)L.push('🧺 باقي عليك تجهيز: '+pr.join('، '));
+      I.push({id:`d1:${id}:${a.date}:${sid}`,at:pnAt(addDays(a.date,-1),'19:00'),exp:beg,to:[sid],title:'📅 بكرة: '+a.name,body:pnWhen(a.date,st,a.end)+loc+(L.length?'\n'+L.join('\n'):''),url})});
+    if(st)I.push({id:`h1:${id}:${a.date}:${st}`,at:beg-3600e3,exp:beg,to:ppl,title:'⏰ بعد ساعة: '+a.name,body:`يبدأ الساعة ${timeAr(st)}`+loc,url});
+    if(!pnAttDone(a,id)){const end=a.end?pnAt(a.date,a.end)+20*60e3:st?beg+2*3600e3:pnAt(a.date,'20:00');
+      I.push({id:`att:${id}:${a.date}`,at:end,exp:pnAt(addDays(a.date,1),'23:59'),to:ppl,title:'📝 ما انسجل حضور الطلاب',body:`نشاط «${a.name}» خلص وحضور الطلاب ما انسجل للحين. اضغط وسجّله الحين.`,url:'/?go=att:'+id})}});
+  Object.entries(S.events||{}).forEach(([id,e])=>{if(!e||!e.date||e.type==='holiday'||e.date<t0||e.date>t1)return;const ppl=(e.staff||[]).filter(pnLive);if(!ppl.length)return;
+    const st=e.start||'',beg=pnAt(e.date,st||'16:00'),loc=e.location?'\n📍 '+e.location:'',ic=(EVT[e.type]||EVT.other).i;
+    I.push({id:`ed1:${id}:${e.date}`,at:pnAt(addDays(e.date,-1),'19:00'),exp:beg,to:ppl,title:`${ic} بكرة: ${e.title}`,body:pnWhen(e.date,st,e.end)+loc,url:'/?go=cal:'+id});
+    if(st)I.push({id:`eh1:${id}:${e.date}:${st}`,at:beg-3600e3,exp:beg,to:ppl,title:`⏰ بعد ساعة: ${e.title}`,body:`الساعة ${timeAr(st)}`+loc,url:'/?go=cal:'+id})});
+  const heads=staffAll().filter(s=>pnLive(s.id)&&permOf(s)==='head').map(s=>s.id),d=new Date();
+  [0,1].forEach(k=>{const m=new Date(d.getFullYear(),d.getMonth()+k,1),prev=new Date(m.getFullYear(),m.getMonth()-1,1),ym=iso(prev).slice(0,7),nm=prev.toLocaleDateString('ar',{month:'long'});
+    I.push({id:'m:'+ym,at:pnAt(iso(m),'09:00'),exp:pnAt(iso(m),'23:59'),to:['@admins',...heads],title:`📊 ملخص شهر ${nm} جاهز`,body:'الأنشطة، نسبة حضور الطلاب، أكثر الغايبين، العاملين والمصروفات. اضغط وشوف الملخص.',url:'/?go=month:'+ym})});
+  return I.filter(i=>i.exp>now).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))}
+async function pnSync(){if(mode!=='live'||!FBX||!FBX.auth.currentUser||!dataReady()||PN.busy)return;if(!await pushCheck())return;
+  if(!PN.reg){PN.reg=true;pushRegSub()}
+  const items=pnBuild(),h=JSON.stringify(items);if(h===PN.last)return;PN.busy=true;
+  try{const token=await FBX.auth.currentUser.getIdToken(),body=JSON.stringify({op:'plan',token,items});const r=await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body,keepalive:body.length<60000});if(r.ok)PN.last=h}catch{}PN.busy=false}
+setInterval(pnSync,20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)pnSync()});
+
+// إشعار فوري للعامل لما تنضاف له مهمة أو غرض تجهيز
+function pnAssign(a,id,by,head){if(mode!=='live'||!a||a.date<today())return;const msgs=Object.entries(by).filter(([sid,l])=>l.length&&pnLive(sid)).map(([sid,l])=>({to:sid,title:`${head}: ${a.name}`,body:l.join('، ')+'\n📅 '+pnWhen(a.date,a.start,a.end),url:'/?go=act:'+id}));
+  if(!msgs.length)return;pushSend(msgs).then(r=>{const n=Object.keys(r||{}).length;if(n)toast(`وصل إشعار بمهامه لـ ${n} من العاملين 🔔`)});setTimeout(pnSync,1500)}
+{const _sp=savePrep;savePrep=async function(items,id){const before=new Set((S.activities[id]?.checklist||[]).filter(i=>i.staff).map(i=>i.staff+'|'+String(i.item||'').trim()));const ok=await _sp(items,id);
+  if(ok){const a=S.activities[id],by={};(a.checklist||[]).forEach(i=>{if(i.staff&&!i.done&&!before.has(i.staff+'|'+i.item))(by[i.staff]=by[i.staff]||[]).push(i.item+(i.qty?' ('+i.qty+')':''))});pnAssign(a,id,by,'🧺 عليك تجهيز')}return ok}}
+{const _tk=Act.tkSave;Act.tkSave=async(...x)=>{const id=T.id,before=new Set((S.activities[id]?.tasks||[]).flatMap(t=>(t.staff||[]).map(s=>s+'|'+String(t.title||'').trim())));await _tk(...x);
+  if(T.dirty)return;const a={...(S.activities[id]||T.base||{}),tasks:T.tasks},by={};(T.tasks||[]).forEach(t=>(t.staff||[]).forEach(s=>{if(!before.has(s+'|'+t.title))(by[s]=by[s]||[]).push(t.title)}));pnAssign(a,id,by,'📋 مهمة جديدة لك')}}
+
+// تنبيه الاجتماع: يتعبى من الموعد المحفوظ في التقويم
+function ntEvList(){return Object.entries(S.events||{}).map(([id,e])=>({id,...e})).filter(e=>e.date>=today()&&e.type!=='holiday').sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')))}
+function ntEvPick(){const l=ntEvList();NT.ev=(l.find(e=>e.type==='meeting')||l[0]||{}).id||'';const e=S.events[NT.ev];if(e)(e.staff||[]).filter(pnLive).forEach(x=>NT.to.add(x))}
+{const _t=ntTpl;ntTpl=function(k,actId){const e=k==='meet'&&S.events[NT.ev];if(!e)return _t(k,actId);const sig=S.settings.main?.signature||S.settings.main?.name||'';
+  const L=['السلام عليكم أستاذ {الاسم}،',`ندعوكم لحضور «${e.title}».`,'',`📅 يوم ${fDay(e.date)} ${fDate(e.date)}${e.start?' الساعة '+timeAr(e.start)+(e.end?' إلى '+timeAr(e.end):''):''}`];
+  if(e.location)L.push('📍 '+e.location);if(String(e.notes||'').trim())L.push('','📝 '+String(e.notes).trim());L.push('','حضوركم مهم 🌷');if(sig)L.push(sig);return L.join('\n')}}
+{const _a=Act.ntTpl;Act.ntTpl=v=>{if(v==='meet')ntEvPick();_a(v)}}
+{const _r=ntRender;ntRender=function(){_r();if(!M||M.col!=='notice'||NT.step!==1||NT.tpl!=='meet')return;const ta=$('#ntText');if(!ta)return;const l=ntEvList();
+  ta.closest('label').insertAdjacentHTML('beforebegin',l.length?`<select class="input" data-ntev>${['<option value="">— بدون موعد (أكتبها بنفسي) —</option>',...l.map(e=>`<option value="${e.id}" ${NT.ev===e.id?'selected':''}>${esc((EVT[e.type]||EVT.other).i+' '+e.title)} · ${esc(fDate(e.date))}${e.start?' · '+esc(timeAr(e.start)):''}</option>`)].join('')}</select>`:'<div class="label">ما فيه اجتماع قادم في التقويم. تقدر تضيفه من «التقويم» وتطلع تفاصيله هني تلقائياً.</div>')}}
+document.addEventListener('change',e=>{if(!M||M.col!=='notice'||!e.target.hasAttribute('data-ntev'))return;NT.ev=e.target.value;const ev=S.events[NT.ev];if(ev)(ev.staff||[]).filter(pnLive).forEach(x=>NT.to.add(x));NT.text=ntTpl('meet',NT.act);ntRender()});
+
+// الملخص الشهري
+function msData(ym){const[y,m]=ym.split('-').map(Number),from=ym+'-01',to=iso(new Date(y,m,0)),inM=d=>d&&d>=from&&d<=to;
+  const acts=Object.values(S.activities).filter(a=>inM(a.date)&&a.section!=='wahat'),done=acts.filter(a=>a.status!=='cancel');
+  const st=stats('students',from,to),sum={p:0,l:0,a:0,e:0,n:0};Object.entries(st).forEach(([id,x])=>{if(!S.students[id])return;['p','l','a','e','n'].forEach(k=>sum[k]+=x[k])});
+  const ses=new Set(Object.values(S.attendance).filter(d=>d.group==='students'&&inM(d.date)).map(d=>d.date+'|'+(d.activityId||''))).size;
+  const stu=Object.entries(st).filter(([id])=>S.students[id]).map(([id,x])=>({id,name:S.students[id].name,...x,r:rateOf(x)}));
+  const abs=stu.filter(x=>x.a>=2).sort((a,b)=>b.a-a.a).slice(0,5),stars=stu.filter(x=>x.r===100&&x.n>=3).sort((a,b)=>b.n-a.n).slice(0,5);
+  const sf=stats('staff',from,to),ss={p:0,l:0,a:0,e:0,n:0};Object.values(sf).forEach(x=>['p','l','a','e','n'].forEach(k=>ss[k]+=x[k]));
+  const tx=txAll().filter(x=>inM(x.date)),exp=tx.reduce((c,x)=>c+x.amount,0),cats={};tx.forEach(x=>{const k=x.category||'أخرى';cats[k]=(cats[k]||0)+x.amount});
+  const ck=done.flatMap(a=>a.checklist||[]);
+  return{ym,from,to,acts:done.length,cancel:acts.length-done.length,ses,rate:rateOf(sum),sum,stuN:stu.filter(x=>x.p+x.l>0).length,abs,stars,srate:rateOf(ss),exp,cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3),ck:{n:ck.length,d:ck.filter(i=>i.done).length},
+    names:done.sort((a,b)=>a.date.localeCompare(b.date)).map(a=>a.name)}}
+const msName=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('ar',{month:'long',year:'numeric'})};
+const msShift=(ym,k)=>{const[y,m]=ym.split('-').map(Number);return iso(new Date(y,m-1+k,1)).slice(0,7)};
+const msDefault=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-(d.getDate()<=7?1:0),1)).slice(0,7)};
+function msText(D){const L=[`📊 ملخص العمل الطلابي — ${msName(D.ym)}`,'',`📅 الأنشطة: ${D.acts}${D.cancel?` (وانلغى ${D.cancel})`:''}`,`🧒 حضور الطلاب: ${D.rate==null?'—':D.rate+'٪'} (جلسات الحضور: ${D.ses} · عدد الطلاب: ${D.stuN})`];
+  if(D.srate!=null)L.push(`👥 حضور العاملين: ${D.srate}٪`);if(D.ck.n)L.push(`🧺 التجهيزات: ${D.ck.d} من ${D.ck.n}`);if(D.exp)L.push(`💰 المصروفات: ${fmtM(D.exp).replace(/<[^>]+>/g,'')}`);
+  if(D.stars.length)L.push('','⭐ الأكثر التزاماً: '+D.stars.map(x=>x.name).join('، '));if(D.abs.length)L.push('⚠️ الأكثر غياباً: '+D.abs.map(x=>`${x.name} (${x.a})`).join('، '));return L.join('\n')}
+function msOpen(ym){ym=/^\d{4}-\d{2}$/.test(ym||'')?ym:msDefault();const D=msData(ym),P=msData(msShift(ym,-1)),dl=(a,b,u='')=>a==null||b==null||a===b?'':`<small class="${a>b?'up':'down'}">${a>b?'▲':'▼'} ${Math.abs(a-b)}${u}</small>`;
+  const card=(i,l,v,x='')=>`<div class="mscard"><span>${i}</span><b class="num">${v}</b><em>${l}</em>${x}</div>`,nx=msShift(ym,1),canNext=nx<=today().slice(0,7);
+  M={col:'month'};$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="dialog-h"><h3 id="mtitle">📊 ملخص الشهر</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+  <div class="dialog-b msbody">
+    <div class="msnav"><button type="button" class="btn sm" data-a="msOpen" data-v="${msShift(ym,-1)}">▶ السابق</button><b>${esc(msName(ym))}</b><button type="button" class="btn sm" data-a="msOpen" data-v="${nx}" ${canNext?'':'disabled'}>التالي ◀</button></div>
+    <div class="msgrid">${card('📅','نشاط',D.acts,dl(D.acts,P.acts))}${card('🧒','حضور الطلاب',D.rate==null?'—':D.rate+'%',dl(D.rate,P.rate,'%'))}${card('📝','جلسة حضور',D.ses)}${card('👥','حضور العاملين',D.srate==null?'—':D.srate+'%',dl(D.srate,P.srate,'%'))}${card('🧺','التجهيزات',D.ck.n?`${D.ck.d}/${D.ck.n}`:'—')}${card('💰','المصروفات',D.exp?fmtM(D.exp):'—')}</div>
+    ${D.names.length?`<div class="mssec"><b>الأنشطة</b><div class="mschips">${D.names.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}${D.cancel?`<span class="chip warn">انلغى ${D.cancel}</span>`:''}</div></div>`:''}
+    <div class="mscols"><div class="mssec"><b>⭐ الأكثر التزاماً</b>${D.stars.map(x=>`<div class="msrow"><span class="grow">${esc(x.name)}</span><span class="chip ok num">${x.n} من ${x.n}</span></div>`).join('')||'<div class="sub">ما فيه طلاب حضروا كل الجلسات (٣ جلسات وأكثر).</div>'}</div>
+      <div class="mssec"><b>⚠️ الأكثر غياباً</b>${D.abs.map(x=>`<div class="msrow"><button type="button" class="linkbtn grow" data-a="editStu" data-v="${x.id}">${esc(x.name)}</button><span class="chip bad num">غاب ${x.a}</span></div>`).join('')||'<div class="sub">ما فيه طالب غاب مرتين وأكثر 👏</div>'}</div></div>
+    ${D.cats.length?`<div class="mssec"><b>💰 أكبر بنود المصروفات</b>${D.cats.map(([k,v])=>`<div class="msrow"><span class="grow">${esc(k)}</span><b class="num">${fmtM(v)}</b></div>`).join('')}</div>`:''}
+  </div>
+  <div class="dialog-f"><div class="grow"><a class="btn wa" data-a="waLink" target="_blank" rel="noopener" href="${esc(waUrl('',msText(D)))}">${WA_ICON} مشاركة الملخص</a><button type="button" class="btn primary" data-a="close">تم</button></div></div></div></div>`;$('#modal').hidden=false}
+Object.assign(Act,{msOpen:v=>msOpen(v)});
+{const _h=VIEWS.home;VIEWS.home=()=>{const h=_h();if(!can('reports'))return h;const ym=msDefault();
+  const b=`<button type="button" class="msbar" data-a="msOpen" data-v="${ym}"><span>📊</span><b>ملخص شهر ${esc(msName(ym))}</b><em>الأنشطة · الحضور · المصروفات ◀</em></button>`;
+  return h.includes('<section class="sec">')?h.replace('<section class="sec">','<section class="sec">'+b):b+h}}
+
+// فتح الصفحة المطلوبة لما يضغط على الإشعار
+(function goHandle(){const q=new URLSearchParams(location.search).get('go');if(!q)return;const i=q.indexOf(':'),k=i<0?q:q.slice(0,i),v=i<0?'':q.slice(i+1);let n=0;
+  const t=setInterval(()=>{if(++n>200)return clearInterval(t);if(!dataReady()||(mode==='live'&&role==='pending'))return;clearInterval(t);try{history.replaceState(null,'',location.pathname)}catch{}
+    try{if(k==='att'){const a=S.activities[v];UI.att.group='students';UI.att.date=a?a.date:today();UI.att.act=a?v:'';Act.tab('att')}
+      else if(k==='act'){if(ME().sid)Act.tab('me');else if(S.activities[v])openPrep(v)}
+      else if(k==='cal')Act.tab('cal');else if(k==='month')msOpen(v)}catch(e){console.error(e)}},300)})();
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
