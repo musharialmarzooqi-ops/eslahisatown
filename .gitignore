@@ -1,0 +1,6 @@
+dist/
+backups/
+*.png
+*.jpg
+__pycache__/
+.wrangler/

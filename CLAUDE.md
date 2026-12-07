@@ -1,0 +1,47 @@
+# سجل العمل الطلابي — جمعية الإصلاح، فرع مدينة عيسى
+
+## How to talk to the user
+- The user is مشاري المرزوقي. **Always reply in Arabic (Gulf dialect).**
+- If he only asks for suggestions or ideas: consult first, don't build straight away.
+- Leave the «الواحات» section alone. It has its own separate site for memorization records.
+- The site is detached from Claude. No user-facing text may mention Claude or Claude accounts.
+- Never use or ask for any secret key (`sk_...`).
+
+## What the project is
+A single-page web app (one HTML file with all the CSS and JS) that manages student activities: activities, students, parents, staff, finance, reviews, settings and backups, plus an activity poster designer.
+- Live site: https://eslahisatown.mushari-almarzooqi.workers.dev (Cloudflare Workers static assets, worker name `eslahisatown`).
+- Data: Firebase project `eslah-isa-town` (Firestore + Auth).
+- Admins: mushari.almarzooqi@gmail.com, ahmed.k.alqattan@gmail.com (in `config.json`).
+
+## Files
+- `src/app.html`: **the source; edit here**. It has no `<html>/<head>`. It contains `const FB_CONFIG=null;` and `const FB_ADMINS=[];` as placeholders. Don't touch them by hand.
+- `config.json`: Firebase settings and the admin list (injected at build time).
+- `build.py`: builds `dist/index.html` (adds the head, injects config). Run `python3 build.py`.
+- `wrangler.jsonc`: Cloudflare settings. Deploy with `npx wrangler deploy` after the build (or `npm run deploy`).
+- `firestore.rules`: Firestore rules (published by hand in the Firebase console).
+- `tests/`: Playwright scripts used earlier for testing (poster, editor, UI). They inject state `S` in local mode.
+
+## Code architecture (src/app.html)
+- New modules go before the final `\nboot();` line. New CSS goes before `'\n</style>\n\n<div id="intro"'`.
+- To extend a view, wrap it: `const _v=vX; vX=function(){...}; VIEWS.x=vX`.
+- `Act`: the action map (`data-a="name"`). `NEED`/`can()` handle permissions. `put/del` handle saving. `S` is state, `UI` is the UI state.
+- Roles: `ME().role` is head / lead / supervisor / worker. `tdCan()` = head or lead.
+- Terms: `TERMS` = term1, term2, spring, summer. Custom dates live in `settings.main.termDates[y][term]={f,t}`. Helpers: `guessTerm`, `ayOf`, `termRange`, `tdHit`.
+- Unified year: `UI.yr` (with getters for `UI.actY`, `UI.st.y`, `UI.fin.y`, `UI.rw.y`); `yrBar()`, `yrBox()`, `Act.yrGo`.
+- Firebase mode runs when `!inClaude() && FB_CONFIG`:
+  - compat SDK 10.12.2.
+  - `fbCol` with `fbEnc`/`fbDec` for nested arrays.
+  - Admins sign in with Google. Staff sign in with phone + PIN, which becomes an email/password (`fbCreds`).
+  - `access/{uid}` docs are provisioned by an admin (`fbProvAll`).
+- Backups: `doBackup` (JSON + Excel). Restore: `rstPick`/`rstGo`.
+- Poster: `drawPoster(a,o)`.
+  - Layouts: classic/type/arch/ticket/split/circle.
+  - Palettes and backgrounds: `bgm`. Decorations: `psDeco`.
+  - Layers via `L(key,fn)` + `psCompose`. Per-element settings: `o.el[key]={dx,dy,s,r,op,col,hide}`.
+  - Free items in `o.items`. Vector art in `psArt`/`PS_ARTS`. Templates in `PS_TPLS`.
+  - Live preview `#psCv` with drag and pinch.
+- AI features were removed at the user's request. Don't bring them back unless he asks.
+
+## Working rules
+- After any change: `python3 build.py`, then test with Playwright if possible (mobile and iPad sizes; the user works on an iPad).
+- Interface text is Arabic and the layout is RTL.

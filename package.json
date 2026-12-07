@@ -1,0 +1,8 @@
+{
+  "name": "eslahisatown",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "deploy": "python3 build.py && npx wrangler deploy"
+  }
+}

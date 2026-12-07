@@ -1,0 +1,11 @@
+{
+  "firebase": {
+    "apiKey": "AIzaSyBmeHAgeMrQqrMoQvzQ7UOi3ojb_6OIma4",
+    "authDomain": "eslah-isa-town.firebaseapp.com",
+    "projectId": "eslah-isa-town",
+    "storageBucket": "eslah-isa-town.firebasestorage.app",
+    "messagingSenderId": "975484558459",
+    "appId": "1:975484558459:web:ed11881d76486cd18196de"
+  },
+  "admins": ["mushari.almarzooqi@gmail.com", "ahmed.k.alqattan@gmail.com"]
+}

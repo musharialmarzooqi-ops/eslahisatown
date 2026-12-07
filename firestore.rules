@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin(){ return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() in ['mushari.almarzooqi@gmail.com','ahmed.k.alqattan@gmail.com']; }
+    function isStaff(){ return request.auth != null && exists(/databases/$(database)/documents/access/$(request.auth.uid)); }
+    match /access/{uid}{ allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid); allow write: if isAdmin(); }
+    match /public/{doc}{ allow read: if true; allow write: if isAdmin(); }
+    match /{col}/{id}{ allow read, write: if col != 'access' && col != 'public' && (isAdmin() || isStaff()); }
+  }
+}
