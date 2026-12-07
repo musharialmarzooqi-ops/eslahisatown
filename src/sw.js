@@ -4,7 +4,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data ? e.data.text() : '' } }
   e.waitUntil(self.registration.showNotification(d.title || 'سجل العمل الطلابي', {
-    body: d.body || 'عندك تنبيه جديد', icon: '/icon-192.png', badge: '/icon-192.png', dir: 'rtl', lang: 'ar',
+    body: d.body || 'عندك تنبيه جديد', icon: '/icon-192.png', dir: 'rtl', lang: 'ar',
     tag: d.tag || undefined, data: { url: d.url || '/' }
   }));
 });
