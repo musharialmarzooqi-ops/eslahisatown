@@ -780,6 +780,7 @@ body.tv-open{overflow:hidden}
 /* v100 pro layouts */.pl-mega s{width:44px;height:13px;left:5px;top:10px;border-radius:3px;box-shadow:0 17px 0 #fff}.pl-mega b{width:22px;height:22px;border-radius:50%;left:16px;top:38px;opacity:.85}.pl-mega u{width:54px;height:9px;left:0;bottom:0;opacity:.45}.pl-duo{background:linear-gradient(160deg,#b9a3e3,#4f2d8a 55%,#26124a)!important}.pl-duo b{width:0;height:0}.pl-duo s{width:44px;height:10px;left:5px;bottom:20px;border-radius:3px;box-shadow:0 -13px 0 #fff}.pl-duo u{width:54px;height:7px;left:0;bottom:0;background:#ffd60a!important}.pl-fade{background:linear-gradient(#f1ecfa 0 30%,#9b86c9 52%,#4f2d8a 70%)!important}.pl-fade s{width:40px;height:9px;left:7px;top:7px;border-radius:3px;background:#4f2d8a!important}.pl-fade b{width:32px;height:7px;left:11px;bottom:15px;border-radius:4px;background:#ffd60a!important}.pl-fade u{width:32px;height:7px;left:11px;bottom:5px;border-radius:4px;background:#ffd60a!important}.pl-band{background:linear-gradient(#3a3fb0,#1d1f6e)!important}.pl-band b{width:36px;height:8px;left:9px;top:14px;border-radius:4px;background:#f77f00!important}.pl-band s{width:44px;height:11px;left:5px;top:30px;border-radius:3px}.pl-band u{width:36px;height:8px;left:9px;bottom:14px;border-radius:4px;background:#f77f00!important}.pl-tilt{background:linear-gradient(200deg,#efe8fb,#9b86c9 45%,#4f2d8a)!important}.pl-tilt s{width:46px;height:11px;left:4px;top:18px;border-radius:3px;transform:rotate(-12deg);background:#2d1a55!important}.pl-tilt b{width:26px;height:20px;left:14px;bottom:14px;border-radius:8px;opacity:.9}.pl-tilt u{width:54px;height:7px;left:0;bottom:0;background:#ffd60a!important}.pl-camp{background:linear-gradient(#efe8fb 0 58%,#4f2d8a 58%)!important}.pl-camp b{width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:22px solid #6d4bb0;background:none!important;left:14px;top:14px}.pl-camp s{width:40px;height:9px;left:7px;bottom:14px;border-radius:3px}.pl-camp u{width:54px;height:4px;left:0;top:40px;background:#ffd60a!important}.pslib{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}.pslibi{position:relative;aspect-ratio:1;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#e7e7e7 0 25%,#fff 0 50%) 0 0/16px 16px}.pslibi.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.pslibu{all:unset;display:block;width:100%;height:100%;cursor:pointer}.pslibu img{width:100%;height:100%;object-fit:cover;display:block}.pslibx{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:24px;padding:0;cursor:pointer}.pslibadd{display:grid;place-items:center;text-align:center;font-size:13px;font-weight:700;color:var(--accent);border-style:dashed;background:var(--surface);cursor:pointer;line-height:1.5}.psprofld .psrange{display:block;margin-top:4px}
 .psbox{border:1.5px solid var(--line);border-radius:14px;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:6px}.psnone{width:48px;height:48px;display:grid;place-items:center;font-size:30px;color:var(--muted)}
 .psaddrow{display:flex;align-items:center;gap:8px}.psaddrow b{white-space:nowrap;font-size:14px}.psaddrow .psxin{flex:1;min-width:0}
+.fucounts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.followlist .item{flex-wrap:wrap}.followlist .item .main{cursor:pointer}.followlist .fu-done{opacity:.72}.followlist .fu-prog{background:color-mix(in srgb,#f59e0b 9%,transparent)}.fuwarn{color:#b45309}.fupanel{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding:10px;margin-top:4px;border:1.5px dashed var(--line);border-radius:12px}.fulog{display:flex;flex-direction:column;gap:4px;font-size:13px}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -984,11 +985,9 @@ function vHome(){
     </div>
     <div class="sec">
       <div class="panel"><div class="panel-h"><h3>حضور اليوم</h3></div><div class="list">${['students','staff'].map(todayCard).join('')}</div></div>
-      <div class="panel"><div class="panel-h"><div><h3>طلاب يحتاجون متابعة</h3><span class="label">غابوا عن نشاط واحد أو أكثر بدون استئذان خلال آخر ٣٠ يومًا</span></div>
+      <div class="panel"><div class="panel-h"><div><h3>طلاب يحتاجون متابعة</h3><span class="label">غابوا عن نشاط واحد أو أكثر بدون استئذان خلال آخر ٣٠ يومًا</span>${low.length?fuCounts(low):''}</div>
           ${low.length>1?`<button class="btn sm wa" data-a="waAbsHome">${WA_ICON} مراسلة الجميع (${low.length})</button>`:''}</div>
-        ${low.length?`<div class="list followlist">${low.map(s=>`<div class="item clickable" data-a="editStu" data-v="${s.id}"><div class="main"><div class="name">${esc(s.name)} <span class="chip bad num">غياب ${s.ab.n}</span></div>
-          <div class="sub"><span>آخر غياب: ${esc(s.ab.last.label)}، ${esc(fDay(s.ab.last.date))} ${esc(fDate(s.ab.last.date))}</span>${s.grade?`<span>${esc(s.grade)}</span>`:''}</div></div>
-          <div class="side">${waBtn(s.id,'absfollow','إبلاغ ولي الأمر',true)}</div></div>`).join('')}</div>`
+        ${low.length?fuList(low)
         :`<div class="empty">لا يوجد غياب مسجّل خلال آخر ٣٠ يومًا.</div>`}</div>
     </div>
   </div></section>`}
@@ -4910,6 +4909,50 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pxt
     ${PS.layout==='duo'?`<span class="label">ألوان الصورة</span><div class="toolbar">${o('duo','mono','لون الهوية')}${o('duo','acc','الهوية + التمييز')}</div>`:''}
     ${PS.layout==='camp'?`<span class="label">الفئة وسعر الاشتراك تعدّلهم من «تعديل النصوص المكتوبة».</span>`:''}</div>`);
   ctl.querySelectorAll('canvas.psartc2').forEach(cv=>{const g=cv.getContext('2d');g.clearRect(0,0,64,64);psArtFx(g,cv.dataset.art,32,32,46,/^#[0-9a-f]{6}$/i.test(PS.acc2||'')?PS.acc2:'#ffd60a')})}}
+
+/* ---------- متابعة الطلاب: مين يتابع ولي الأمر الحين (عشان ما يتصل أكثر من واحد) ---------- */
+COLS.push('follow');S.follow={};
+const FU_HOLD=6*3600e3; // مدة الحجز: ٦ ساعات
+const FU_RES={ok:['✅','تم التواصل'],come:['🙋','بيحضر النشاط الجاي'],excuse:['📝','عنده عذر'],noans:['📵','ما رد']};
+function fuMe(){const m=ME();if(m.sid)return{uid:'s:'+m.sid,by:m.name||'عامل'};const u=FBX&&FBX.auth&&FBX.auth.currentUser;return{uid:'a:'+(u?u.uid:'local'),by:(u&&(u.displayName||(u.email||'').split('@')[0]))||'الإدارة'}}
+function fuAgo(iso){if(!iso)return'';const d=(Date.now()-Date.parse(iso))/60000;if(d<1)return'الحين';if(d<60)return`قبل ${Math.round(d)} د`;if(d<1440){const h=Math.round(d/60);return h===1?'قبل ساعة':h===2?'قبل ساعتين':`قبل ${h} ساعات`}if(d<2880)return'أمس';return fDate(iso.slice(0,10))}
+function fuState(st){const f=S.follow[st.id]||{},me=fuMe(),log=f.log||[],last=log[log.length-1],absD=st.ab.last.date;
+  const after=x=>x&&x.at&&x.at.slice(0,10)>=absD;
+  if(last&&after(last)&&last.res!=='noans')return{k:'done',f,last};
+  const c=f.claim;if(c&&c.at&&Date.now()-Date.parse(c.at)<FU_HOLD&&!(last&&Date.parse(last.at)>Date.parse(c.at)))return{k:'prog',f,c,mine:c.uid===me.uid,last:after(last)?last:null};
+  return{k:'need',f,last:after(last)?last:null}}
+function fuCounts(low){const n={need:0,prog:0,done:0};low.forEach(s=>n[fuState(s).k]++);
+  return `<div class="fucounts"><span class="chip bad">بانتظار المتابعة ${n.need}</span><span class="chip warn">قيد المتابعة ${n.prog}</span><span class="chip ok">تمت ${n.done}</span></div>`}
+function fuList(low){const ord={need:0,prog:1,done:2},rows=low.map(s=>({s,st:fuState(s)})).sort((a,b)=>ord[a.st.k]-ord[b.st.k]),can0=can('parents');
+  return `<div class="list followlist">${rows.map(({s,st})=>{const c=waCompose(s.id,'absfollow'),href=c?waUrl(c.num,fill(c.text,c.vars)):'';
+    const wa=can0?(c?`<a class="btn sm wa" data-a="fuWa" data-v="${s.id}" href="${esc(href)}" target="_blank" rel="noopener">${WA_ICON} واتساب</a>`:`<button type="button" class="btn sm wa" disabled title="لا يوجد رقم لولي الأمر">${WA_ICON} واتساب</button>`):'';
+    let chip='',btns='',sub2='';
+    if(st.k==='prog'){chip=st.mine?`<span class="chip warn">🟡 أنت تتابعه</span>`:`<span class="chip warn">🟡 يتابعه ${esc(st.c.by)} · ${esc(fuAgo(st.c.at))}</span>`;
+      btns=st.mine?`${wa}<button type="button" class="btn sm primary" data-a="fuOpen" data-v="${s.id}">سجّل النتيجة</button><button type="button" class="btn sm" data-a="fuDrop" data-v="${s.id}">تراجع</button>`:`${wa}`}
+    else if(st.k==='done'){const r=FU_RES[st.last.res]||FU_RES.ok;chip=`<span class="chip ok">${r[0]} ${esc(r[1])} · ${esc(st.last.by)}</span>`;sub2=`<span>${esc(fuAgo(st.last.at))}${st.last.note?' · «'+esc(st.last.note)+'»':''}</span>`;btns=`<button type="button" class="btn sm" data-a="fuOpen" data-v="${s.id}">السجل</button>`}
+    else{if(st.last)sub2=`<span class="fuwarn">📵 حاول ${esc(st.last.by)} ${esc(fuAgo(st.last.at))} وما رد</span>`;btns=can0?`${wa}<button type="button" class="btn sm" data-a="fuClaim" data-v="${s.id}">✋ أنا بتابعه</button>`:''}
+    const open=UI.fuOpen===s.id,log=(st.f.log||[]).slice(-5).reverse();
+    return `<div class="item fu-${st.k}"><div class="main clickable" data-a="editStu" data-v="${s.id}"><div class="name">${esc(s.name)} <span class="chip bad num">غياب ${s.ab.n}</span> ${chip}</div>
+      <div class="sub"><span>آخر غياب: ${esc(s.ab.last.label)}، ${esc(fDay(s.ab.last.date))} ${esc(fDate(s.ab.last.date))}</span>${s.grade?`<span>${esc(s.grade)}</span>`:''}${sub2}</div></div>
+      <div class="side">${btns}</div>
+      ${open?`<div class="fupanel">${can0?`<span class="label">نتيجة التواصل مع ولي الأمر:</span>
+        <input class="input" id="fuNote" placeholder="ملاحظة قصيرة (اختياري): مثلاً مسافر، مريض، بيحضر الخميس…">
+        <div class="toolbar">${Object.entries(FU_RES).map(([k,[i,l]])=>`<button type="button" class="btn sm ${k==='noans'?'':'primary'}" data-a="fuRes" data-v="${s.id}|${k}">${i} ${l}</button>`).join('')}<button type="button" class="btn sm" data-a="fuOpen" data-v="">إغلاق</button></div>`:''}
+        ${log.length?`<div class="fulog"><span class="label">سجل المتابعة</span>${log.map(x=>{const r=FU_RES[x.res]||['•',''];return `<div>${r[0]} <b>${esc(x.by)}</b> — ${esc(r[1])}${x.note?' · «'+esc(x.note)+'»':''} <span class="num">${esc(fuAgo(x.at))}</span></div>`}).join('')}</div>`:''}</div>`:''}</div>`}).join('')}</div>`}
+async function fuSave(sid,f){const ok=await put('follow',sid,{...f,updatedAt:new Date().toISOString()});if(ok&&mode!=='live'){}return ok}
+async function fuClaim(sid,silent){const f={...(S.follow[sid]||{})},me=fuMe(),c=f.claim;
+  if(c&&c.uid!==me.uid&&Date.now()-Date.parse(c.at)<FU_HOLD&&!silent&&!confirm(`${c.by} يتابع هالطالب الحين (${fuAgo(c.at)}). تبي تاخذ المتابعة منه؟`))return false;
+  f.claim={uid:me.uid,by:me.by,at:new Date().toISOString()};S.follow={...S.follow,[sid]:f};schedule();return fuSave(sid,f)}
+Object.assign(Act,{
+  fuClaim:v=>{fuClaim(v)},
+  fuWa:(v,b,e)=>{const f=S.follow[v]||{},c=f.claim,me=fuMe();
+    if(c&&c.uid!==me.uid&&Date.now()-Date.parse(c.at)<FU_HOLD){e.preventDefault();if(!confirm(`انتبه: ${c.by} يتابع ولي أمر هالطالب الحين (${fuAgo(c.at)}). متأكد تبي تراسله؟`))return;window.open(b.href,'_blank','noopener')}
+    fuClaim(v,true);UI.fuOpen=v},
+  fuDrop:async v=>{const f={...(S.follow[v]||{})};delete f.claim;f.claim=null;S.follow={...S.follow,[v]:f};if(UI.fuOpen===v)UI.fuOpen='';schedule();fuSave(v,f)},
+  fuOpen:v=>{UI.fuOpen=UI.fuOpen===v?'':v;schedule()},
+  fuRes:async v=>{const[sid,res]=v.split('|'),me=fuMe(),n=($('#fuNote')||{}).value||'',f={...(S.follow[sid]||{})};
+    f.log=[...(f.log||[]),{uid:me.uid,by:me.by,at:new Date().toISOString(),res,note:n.trim().slice(0,140)}].slice(-30);f.claim=null;S.follow={...S.follow,[sid]:f};UI.fuOpen='';schedule();
+    if(await fuSave(sid,f))toast(res==='noans'?'انحفظ: ما رد. يرجع الطالب لقائمة الانتظار.':'انحفظت المتابعة ✅')}});
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);

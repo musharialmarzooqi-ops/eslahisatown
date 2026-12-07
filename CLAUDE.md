@@ -47,3 +47,4 @@ A single-page web app (one HTML file with all the CSS and JS) that manages stude
 ## Working rules
 - After any change: `python3 build.py`, then test with Playwright if possible (mobile and iPad sizes; the user works on an iPad).
 - Interface text is Arabic and the layout is RTL.
+- Follow-up of absent students (home panel «طلاب يحتاجون متابعة»): collection `follow` (doc id = student id) `{claim:{uid,by,at}|null, log:[{uid,by,at,res,note}]}`. `fuState` → need / prog (claim < 6h, `FU_HOLD`) / done (log entry after last absence, res ≠ noans). Opening WhatsApp (`fuWa`) auto-claims and warns if someone else holds it; `fuRes` logs ok/come/excuse/noans. `fuMe()` = staff name or admin's Google name.
