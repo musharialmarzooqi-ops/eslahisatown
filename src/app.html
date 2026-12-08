@@ -4548,7 +4548,7 @@ FONTS['Baloo Bhaijaan 2']='بالو (عريض)';FONTS['Alexandria']='الإسك�
 const PS_PRO=['mega','duo','fade','band','tilt','camp'];
 const psRole=l=>['duo','fade','band'].includes(l)?'bg':'hero';
 PS_LAYOUTS.splice(0,PS_LAYOUTS.length,['mega','عنوان ضخم'],['duo','صورة دوتون'],['fade','صورة تذوب'],['band','أشرطة'],['tilt','مائل'],['camp','مخيم وبرنامج']);
-PS_OPT_KEYS.push('kash','duo','art','pz','px','py','inart','imgAs','az','ax','ay','pon','pst','ppos','son','sst','spos');
+PS_OPT_KEYS.push('kash','duo','art','pz','px','py','inart','imgAs','az','ax','ay','pon','pst','ppos','son','sst','spos','cz','fz');
 Object.assign(PS_NEW,{layout:'mega',font:'Baloo Bhaijaan 2',kash:'1',pz:100,px:0,py:0,inart:'1',az:100,ax:0,ay:0});
 PS_TPLS.splice(0,PS_TPLS.length,
   ['pro_mega','عنوان ضخم',{layout:'mega',style:'bold',pal:'violet',font:'Baloo Bhaijaan 2',acc2:'#ffd60a',kash:'1'}],
@@ -4675,7 +4675,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
   const dk=shade(base,-.5),md=shade(base,-.18),lt=shade(base,.9),acc=/^#[0-9a-f]{6}$/i.test(o.acc2||'')?o.acc2:'#ffd60a';
   const fin=()=>{if(!LAY)return c;const b=document.createElement('canvas');b.width=W;b.height=H;b.getContext('2d').drawImage(c,0,0);c._ed={base:b,W,H,k,layers:LO.map(key=>({key,cv:LS[key],bb:psBBox(LS[key])})),pal:{acc,base,light:false}};psCompose(c,o);return c};
   const cl=(v,a0,a1,d)=>{v=+v;return isNaN(v)?d:Math.min(a1,Math.max(a0,v))};
-  const TS=cl((o.ts||100)/100,.7,1.4,1),MS=cl((o.ms||100)/100,.6,1.45,1),DY=Math.round(cl(o.dy||0,-200,200,0)*k),PZ=cl((o.pz||100)/100,.5,2.5,1),PX=cl((o.px||0)/100,-1,1,0),PY=cl((o.py||0)/100,-1,1,0),AZ=cl((o.az||100)/100,.4,2.5,1),AX=cl((o.ax||0)/100,-1,1,0),AY=cl((o.ay||0)/100,-1,1,0),kash=o.kash!=='0';
+  const TS=cl((o.ts||100)/100,.7,1.4,1),MS=cl((o.ms||100)/100,.6,1.45,1),DY=Math.round(cl(o.dy||0,-200,200,0)*k),PZ=cl((o.pz||100)/100,.5,2.5,1),PX=cl((o.px||0)/100,-1,1,0),PY=cl((o.py||0)/100,-1,1,0),AZ=cl((o.az||100)/100,.4,2.5,1),AX=cl((o.ax||0)/100,-1,1,0),AY=cl((o.ay||0)/100,-1,1,0),kash=o.kash!=='0';const CZ=cl((o.cz??100)/100,0,1.5,1),FZ=cl((o.fz??100)/100,0,2,1);
   const DF=`"${fnt}","RB","IBM Plex Sans Arabic",Tahoma,sans-serif`,BF='"RB","IBM Plex Sans Arabic",Tahoma,sans-serif';
   const st=S.settings.main||{},role=psRole(lay),IMG=psCurImg(o,lay),imgAs=psImgAs(o,lay),photo=IMG&&imgAs==='bg'?IMG:null,cut=IMG&&imgAs==='mid'?IMG:null,art=o.art||catArt(a),noArt=art==='none';
   const one=s=>String(s||'').split('\n').map(z=>z.trim()).filter(Boolean).join(' ');
@@ -4716,6 +4716,11 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
     psArtFx(x,art,cx,cy,sz,acc)});
   // background photo for layouts whose default is a drawing (mega / tilt / camp)
   const bgPhoto=(y0,h)=>{if(!photo)return;const p=place(photo,0,y0,W,h);x.save();x.beginPath();x.rect(0,y0,W,h);x.clip();x.drawImage(photo,p[0],p[1],p[2],p[3]);x.restore()};
+  // شفافية اللون فوق الصورة: أقل من ١٠٠٪ يوضّح الصورة، وأكثر يقوّي اللون (fe = يتلاشى قبل منطقة النص)
+  const tintAdj=(y0,h,fe)=>{if(!photo||CZ===1)return;const y1=fe||y0+h,t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');
+    if(CZ<1){const p=place(photo,0,y0,W,h);g.drawImage(photo,p[0],p[1],p[2],p[3])}else{g.fillStyle=dk;g.fillRect(0,y0,W,h)}
+    g.globalCompositeOperation='destination-in';const m=g.createLinearGradient(0,y0,0,y1);m.addColorStop(0,'#000');m.addColorStop(fe?Math.max(0,1-180/Math.max(1,y1-y0)):1,'#000');m.addColorStop(1,fe?'rgba(0,0,0,0)':'#000');g.fillStyle=m;g.fillRect(0,y0,W,y1-y0);
+    x.save();x.globalAlpha=CZ<1?1-CZ:Math.min(.85,(CZ-1)*1.3);x.drawImage(t,0,0);x.restore()};
   // ---- footer pieces
   const h1=String(st.insta||'').trim(),h2=String(st.insta2||'').trim();
   const phone=String(TX.phone||'').trim();
@@ -4724,7 +4729,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
   const sideR=[[h1,'insta']].filter(z=>z[0]),sideL=[[h2,'insta'],[phone,'phone']].filter(z=>z[0]),anySide=sideR.length||sideL.length;
   const sides=(Y,col)=>{const sp=Math.round(42*k);[[sideR,W-50,'right'],[sideL,50,'left']].forEach(([it,X,al])=>it.forEach(([t,ic],i)=>handle(t,X,Y+(i-(it.length-1)/2)*sp,al,col,ic)))};
   const TL=PS_TILES[o.kind||'announce']||PS_TILES.announce,tiles=[[TL[0][0],one(TX.date)],[TL[1][0],one(TX.time)],[TL[2][0],one(TX.place)]].filter(z=>z[1]);
-  const footBar=(al)=>{const fh=Math.round(150*k),fy=H-fh;x.fillStyle=rgba(dk,al==null?.5:al);x.fillRect(0,fy,W,fh);x.fillStyle=acc;x.fillRect(0,fy,W,Math.round(5*k));
+  const footBar=(al)=>{const fh=Math.round(150*k),fy=H-fh;x.fillStyle=rgba(dk,Math.min(1,(al==null?.5:al)*FZ));x.fillRect(0,fy,W,fh);x.fillStyle=acc;x.fillRect(0,fy,W,Math.round(5*k));
     L('foot',()=>sides(fy+fh/2,'#fff'));
     L('info',()=>{const side=anySide?Math.round(315*k):60,maxw=W-side*2,cx=W/2;const first=tiles[0],rest=tiles.slice(1).map(z=>z[1]).join('  ·  ');
       const fitsAt=(t,f)=>{x.font=`700 ${Math.round(f*k)}px ${BF}`;return x.measureText(t).width<=maxw};
@@ -4786,7 +4791,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
         if(top&&y<ly+lh&&(L1||L2)){const avail=right?W-m-lgX1-Math.round(14*k):lgX0-m-Math.round(14*k);if(w>avail){if(avail>=w*.62){sc=avail/w;w*=sc;h*=sc}else y=ly+lh+Math.round(16*k)}}
         const cx=right?W-m-w/2:m+w/2,cy=top?y+h/2:y-h/2,lt0=top?lightTop:false;L(it.key,()=>{x.save();if(sc!==1){x.translate(cx,cy);x.scale(sc,sc);x.translate(-cx,-cy)}it.d.dr(cx,cy,lt0,w0,h0);x.restore()});y+=top?h+gp:-(h+gp)})})};
   /* ===== 1) عنوان ضخم ===== */
-  if(lay==='mega'){glow();if(photo){bgPhoto(0,H);x.fillStyle=rgba(dk,.5);x.fillRect(0,0,W,H);x.fillStyle=grad(0,H*.45,[[0,rgba(dk,.75)],[1,rgba(dk,0)]]);x.fillRect(0,0,W,H*.45);x.fillStyle=grad(H*.55,H,[[0,rgba(dk,0)],[1,rgba(dk,.85)]]);x.fillRect(0,H*.55,W,H*.45)}grain();logos();
+  if(lay==='mega'){glow();if(photo){bgPhoto(0,H);x.fillStyle=rgba(dk,.5);x.fillRect(0,0,W,H);x.fillStyle=grad(0,H*.45,[[0,rgba(dk,.75)],[1,rgba(dk,0)]]);x.fillRect(0,0,W,H*.45);x.fillStyle=grad(H*.55,H,[[0,rgba(dk,0)],[1,rgba(dk,.85)]]);x.fillRect(0,H*.55,W,H*.45);tintAdj(0,H)}grain();logos();
     const fh=Math.round(150*k),bot=H-fh-Math.round(30*k);
     const P=topicL(W-200);let T=fitTitle(o.size==='story'?300:o.size==='square'?200:250,W-150,2,90);
     let bh=blockH(T,P);if(bot-topY-bh<Math.round(300*k)){T=fitTitle(o.size==='square'?150:190,W-150,2,80);bh=blockH(T,P)}
@@ -4795,7 +4800,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
 
   /* ===== 2) صورة دوتون ===== */
   if(lay==='duo'){const fh=Math.round(150*k);
-    if(photo){x.fillStyle=dk;x.fillRect(0,0,W,H);x.drawImage(psDuotone(photo,W,H,shade(base,-.62),o.duo==='acc'?acc:shade(base,.5),place(photo,0,0,W,H)),0,0)}else glow();
+    if(photo){x.fillStyle=dk;x.fillRect(0,0,W,H);x.drawImage(psDuotone(photo,W,H,shade(base,-.62),o.duo==='acc'?acc:shade(base,.5),place(photo,0,0,W,H)),0,0);tintAdj(0,H)}else glow();
     x.fillStyle=grad(0,H*.3,[[0,rgba(dk,.6)],[1,rgba(dk,0)]]);x.fillRect(0,0,W,H*.3);
     x.fillStyle=grad(H*.38,H-fh,[[0,rgba(dk,0)],[.55,rgba(dk,.55)],[1,rgba(dk,.92)]]);x.fillRect(0,H*.38,W,H*.62);grain();logos();
     const P=topicL(W-200),T=fitTitle(o.size==='story'?280:o.size==='square'?190:230,W-140,2,90),bh=blockH(T,P);
@@ -4808,14 +4813,14 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
     x.fillStyle=lt;x.fillRect(0,0,W,H);
     const yB0=topY+DY+blockH(T,P),z0=yB0+Math.round(10*k),z1=H-botH,zTop=Math.max(topY,z0-Math.round(50*k));
     if(photo){const p=place(photo,0,zTop,W,H-zTop);x.drawImage(photo,p[0],p[1],p[2],p[3])}
-    {const f0=(z1-zTop)/(H-zTop),g=grad(zTop,H,[[0,rgba(lt,1)],[.22,rgba(lt,0)],[Math.max(.3,f0-.28),rgba(md,0)],[Math.min(.98,f0+.02),rgba(md,1)],[1,rgba(md,1)]]);x.fillStyle=g;x.fillRect(0,zTop,W,H-zTop);x.fillStyle=lt;x.fillRect(0,0,W,zTop)}
+    {const f0=(z1-zTop)/(H-zTop),g=grad(zTop,H,[[0,rgba(lt,1)],[.22,rgba(lt,0)],[Math.max(.3,f0-.28),rgba(md,0)],[Math.min(.98,f0+.02),rgba(md,1)],[1,rgba(md,1)]]);x.fillStyle=g;x.fillRect(0,zTop,W,H-zTop);x.fillStyle=lt;x.fillRect(0,0,W,zTop)}if(photo)tintAdj(zTop,H-zTop,z1);
     grain(.05);logos();drawBlock(topY+DY,T,P,W/2);
     if(!photo||!noArt){const room=z1-z0;hero(W/2,z0+room/2,Math.min(room*.85,W*.55)*MS)}
     pills(z1+Math.round(14*k),[acc,dk]);bottomRow();EXB=z1-Math.round(10*k);extras();return fin()}
 
   /* ===== 4) أشرطة ===== */
   if(lay==='band'){
-    if(photo){x.fillStyle=base;x.fillRect(0,0,W,H);const p=place(photo,0,0,W,H);x.save();x.globalAlpha=.55;x.drawImage(photo,p[0],p[1],p[2],p[3]);x.restore();x.save();x.globalCompositeOperation='multiply';x.fillStyle=base;x.fillRect(0,0,W,H);x.restore();x.fillStyle=rgba(dk,.25);x.fillRect(0,0,W,H)}
+    if(photo){x.fillStyle=base;x.fillRect(0,0,W,H);const p=place(photo,0,0,W,H);x.save();x.globalAlpha=.55;x.drawImage(photo,p[0],p[1],p[2],p[3]);x.restore();x.save();x.globalCompositeOperation='multiply';x.fillStyle=base;x.fillRect(0,0,W,H);x.restore();x.fillStyle=rgba(dk,.25);x.fillRect(0,0,W,H);tintAdj(0,H)}
     else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,shade(base,.1));g.addColorStop(1,dk);x.fillStyle=g;x.fillRect(0,0,W,H);
       x.save();x.globalAlpha=.07;x.strokeStyle='#fff';x.lineWidth=3;for(let yy=H*.62;yy<H;yy+=34*k){x.beginPath();for(let X=0;X<=W;X+=12){const v=yy+Math.sin(X/60+yy/40)*8;X?x.lineTo(X,v):x.moveTo(X,v)}x.stroke()}x.restore()}
     grain();logos();
@@ -4844,7 +4849,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
   /* ===== 5) مائل ===== */
   if(lay==='tilt'){const fh=Math.round(150*k);
     {const g=x.createLinearGradient(W,0,0,H);g.addColorStop(0,lt);g.addColorStop(.42,shade(base,.55));g.addColorStop(.75,base);g.addColorStop(1,dk);x.fillStyle=g;x.fillRect(0,0,W,H);
-      if(photo){bgPhoto(0,H);x.fillStyle=grad(0,H,[[0,rgba(lt,.9)],[.45,rgba(lt,.72)],[.75,rgba(base,.45)],[1,rgba(dk,.85)]]);x.fillRect(0,0,W,H)}}
+      if(photo){bgPhoto(0,H);x.fillStyle=grad(0,H,[[0,rgba(lt,.9)],[.45,rgba(lt,.72)],[.75,rgba(base,.45)],[1,rgba(dk,.85)]]);x.fillRect(0,0,W,H);tintAdj(0,H)}}
     x.save();x.translate(W/2,H*.62);x.rotate(-.2);[[-.9,.18,'#fff',26],[-.55,.12,acc,14],[-.1,.16,'#fff',40],[.35,.1,acc,10],[.7,.14,'#fff',22]].forEach(([fy,al,col,th],i)=>{x.globalAlpha=al;x.fillStyle=col;const yy=fy*H*.45;x.beginPath();x.moveTo(-W,yy);x.lineTo(W*(.2+i*.12),yy-th*k);x.lineTo(W*(.25+i*.12),yy);x.closePath();x.fill()});x.restore();
     grain();logos();
     const T=fitTitle(o.size==='story'?260:o.size==='square'?170:210,W-210,2,80),P=topicL(W-280),ang=-.2;
@@ -4858,7 +4863,7 @@ async function psProDraw(a,o){const TX=psTx(a,o),Bc=brandCfg(),fnt=o.font&&FONTS
 
   /* ===== 6) مخيم وبرنامج ===== */
   {const hb=Math.round(H*(o.size==='square'?.56:.6)),fh=Math.round(150*k);
-    x.fillStyle=lt;x.fillRect(0,0,W,hb);if(photo){bgPhoto(0,hb);x.fillStyle=grad(0,hb,[[0,rgba(lt,.88)],[.4,rgba(lt,.35)],[1,rgba(lt,.15)]]);x.fillRect(0,0,W,hb)}
+    x.fillStyle=lt;x.fillRect(0,0,W,hb);if(photo){bgPhoto(0,hb);x.fillStyle=grad(0,hb,[[0,rgba(lt,.88)],[.4,rgba(lt,.35)],[1,rgba(lt,.15)]]);x.fillRect(0,0,W,hb);tintAdj(0,hb)}
     const hill=(y0,amp,col,ph)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,hb);x.lineTo(0,y0);for(let X=0;X<=W;X+=20)x.lineTo(X,y0-Math.sin(X/W*Math.PI*1.6+ph)*amp);x.lineTo(W,hb);x.closePath();x.fill()};
     hill(hb-Math.round(150*k),40*k,shade(base,.72),.4);
     if(art==='tent'||art==='palm'||art==='map'||art==='chest'){x.fillStyle=shade(base,.6);for(let i=0;i<12;i++){const tx=i*W/11+((i*37)%23-11)*k,th=(70+(i*53)%60)*k,ty=hb-Math.round(120*k)-Math.sin(tx/W*Math.PI*1.6+.4)*30*k;x.beginPath();x.moveTo(tx,ty-th);x.lineTo(tx+th*.32,ty);x.lineTo(tx-th*.32,ty);x.closePath();x.fill()}}
@@ -4922,6 +4927,10 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pxt
     ${PS.layout==='band'&&!noArt?`<div class="toolbar">${o('inart','1','داخل العنوان')}${o('inart','0','بدون')}</div>`:''}
     ${!noArt&&!(cur&&as==='mid')?`<span class="label">حجم الرسمة ومكانها</span>${rng('az','تكبير / تصغير',40,250)}${rng('ax','يمين ↔ يسار',-100,100)}${rng('ay','فوق ↕ تحت',-100,100)}
     <div class="toolbar"><button type="button" class="btn sm" data-a="psArtReset">↺ رجّع الرسمة لمكانها</button></div>`:''}</div>
+    <div class="psbox"><span class="label">💧 الشفافية</span>
+    ${cur&&as==='bg'?rng('cz','اللون فوق الصورة (أقل = الصورة أوضح)',0,150):'<span class="label">اختر صورة كخلفية ويطلع لك تحكم بشفافية اللون فوقها.</span>'}
+    ${rng('fz','الشريط السفلي (أقل = أشفّ)',0,200)}
+    <span class="label">ولأي عنصر بروحه: اضغط عليه من «حرّك العناصر بإصبعك» وغيّر «الشفافية».</span></div>
     <div class="psbox"><span class="label">➕ إضافات</span>
     <div class="psaddrow"><b>💰 سعر الاشتراك</b><input class="input psxin" data-pxt="price" inputmode="decimal" placeholder="مثال: 15" value="${esc(TXc.price||'')}"></div>
     ${TXc.price?`<div class="toolbar">${oo('pon','1','إظهار','1')}${oo('pon','0','إخفاء','1')}</div>
@@ -5323,6 +5332,7 @@ food:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 21V3c-2 1-3.5 3.5-3.5 7
 cup:'<path d="M6 7h12l-1.5 14h-9zM5 7h14M12 7l2-4.5h3"/>',
 cpu:'<rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 7V4M9 12v1M15 12v1M9.5 16h5"/>',
 smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.7 2.4 2.5 4 2.5s3-.8 4-2.5"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/>',
+drop:'<path d="M12 3.5S5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3.5 12 3.5z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
 share:'<path d="M12 15V3.5M8 7.5l4-4 4 4M6 11H5a1.5 1.5 0 0 0-1.5 1.5V19A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6.5A1.5 1.5 0 0 0 19 11h-1"/>'};
 const IC_MAP={'📍':'pin','📌':'pin','🌷':'heart','🤍':'heart','❤':'heart red','✨':'sparkles','💫':'sparkles','🔔':'bell','📅':'cal','🗓':'cal','⭐':'star gold','🌟':'star gold',
  '👤':'user','🧒':'user','👦':'user','🙋':'hand','📖':'book','🧺':'box','✅':'ok green','📝':'pen','✍':'pen','✏':'pen','🎨':'palette','💰':'wallet','💡':'bulb','⏰':'clock','⏳':'hourglass',
@@ -5330,7 +5340,7 @@ const IC_MAP={'📍':'pin','📌':'pin','🌷':'heart','🤍':'heart','❤':'hea
  '🚌':'bus','🔭':'compass','🧭':'compass','🏕':'tent','🐪':'tent','🎉':'gift','🎈':'gift','🎁':'gift','🎤':'mic','✋':'hand','🤲':'hand','👏':'hand','👍':'hand','↔':'arrH','↕':'arrV','↩':'undo','⤴':'up','⤵':'down',
  '↗':'ne','↖':'nw','↘':'se','↙':'sw','➕':'plus','🖼':'image','📂':'folder','🗂':'folder','📎':'clip','🟡':'dot gold','▫':'sq','⚠':'warn amber','🌍':'globe','🕌':'mosque','🧪':'flask','🏊':'waves','🌊':'waves',
  '🎯':'target','⚙':'gear','🎛':'gear','👁':'eye','🙈':'eyeOff','📱':'mobile','📵':'mobileOff','📞':'phone','📋':'clipb','❌':'no red','🎲':'dice','🫧':'bubbles','☀':'sun','🎓':'grad','💬':'chat','🔗':'link',
- '🔑':'key','🗑':'trash','✈':'plane','🍽':'food','🥤':'cup','🤖':'cpu','😀':'smile','⬆':'share','🧩':'box','🎞':'image','⬇':'down','📸':'image','📷':'image','👆':'hand','👈':'chevL','👉':'chevR','🔒':'key'};
+ '🔑':'key','🗑':'trash','✈':'plane','🍽':'food','🥤':'cup','🤖':'cpu','😀':'smile','⬆':'share','🧩':'box','🎞':'image','⬇':'down','📸':'image','📷':'image','👆':'hand','👈':'chevL','👉':'chevR','🔒':'key','💧':'drop'};
 const IC_RE=/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*/gu,IC_SKIP='textarea,input,select,script,style,svg,canvas,[data-noic],[contenteditable]';
 const icKey=e=>e.replace(/️/g,'');
 const icHtml=k=>{const v=IC_MAP[icKey(k)];if(!v)return null;const[n,c]=v.split(' ');return `<svg class="ic${c?' ic-'+c:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n]}</svg>`};
