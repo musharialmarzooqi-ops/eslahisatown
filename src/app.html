@@ -4889,7 +4889,7 @@ async function psUseImg(im){if(!im)return;PS.bg=im;PS.medImg=im;PS.mid='img';PS.
 Object.assign(Act,{
   psLibUse:async v=>{const d=(S.pimg||{})[v];if(!d)return;const im=await urlImg(d.data);if(!im)return toast('تعذّر فتح الصورة');im.__lib=v;psUseImg(im)},
   psLibDel:async v=>{if(!confirm('تحذف الصورة من المكتبة؟ (التصاميم اللي استخدمتها ما تتأثر)'))return;if(await del('pimg',v)){const o={...S.pimg};delete o[v];S.pimg=o;renderPoster()}},
-  psProArt:v=>{PS.art=v;if(v!=='none'){if(PS.layout==='band')PS.inart='1';if(psCurImg(PS)&&psImgAs(PS,PS.layout)==='mid'){PS.bg=null;PS.medImg=null;PS.mid='art'}}renderPoster()},
+  psArtShow:()=>{PS_ARTOPEN=true;renderPoster()},psProArt:v=>{PS.art=v;PS_ARTOPEN=false;if(v!=='none'){if(PS.layout==='band')PS.inart='1';if(psCurImg(PS)&&psImgAs(PS,PS.layout)==='mid'){PS.bg=null;PS.medImg=null;PS.mid='art'}}renderPoster()},
   psImgOff:()=>{PS.bg=null;PS.medImg=null;PS.mid='art';if(PS.art==='none')PS.art=catArt(psAct());renderPoster()},
   psImgAs:v=>{PS.imgAs=v;PS.style='photo';if(v==='mid'&&PS.art==='none')PS.art=catArt(psAct());renderPoster()},
   psArtReset:()=>{PS.az=100;PS.ax=0;PS.ay=0;renderPoster()},
@@ -4923,7 +4923,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pxt
     <span class="label">حجم الصورة ومكانها</span>${rng('pz','تكبير / تصغير',50,250)}${rng('px','يمين ↔ يسار',-100,100)}${rng('py','فوق ↕ تحت',-100,100)}
     <div class="toolbar"><button type="button" class="btn sm" data-a="psPosReset">↺ رجّع الصورة لمكانها</button></div>`:`<span class="label">الصور اللي ترفعها تنحفظ في المكتبة وترجع لها بأي نشاط.</span>`}</div>
     <div class="psbox"><span class="label">🎨 الرسمة${PS.layout==='band'?' (تنرسم داخل العنوان)':''}</span>
-    <div class="psarts">${arts}</div>
+    ${noArt&&!PS_ARTOPEN?`<div class="toolbar"><span class="label" style="margin:0">بدون رسمة</span><button type="button" class="btn sm" data-a="psArtShow">＋ اختر رسمة</button></div>`:`<div class="psarts">${arts}</div>`}
     ${PS.layout==='band'&&!noArt?`<div class="toolbar">${o('inart','1','داخل العنوان')}${o('inart','0','بدون')}</div>`:''}
     ${!noArt&&!(cur&&as==='mid')?`<span class="label">حجم الرسمة ومكانها</span>${rng('az','تكبير / تصغير',40,250)}${rng('ax','يمين ↔ يسار',-100,100)}${rng('ay','فوق ↕ تحت',-100,100)}
     <div class="toolbar"><button type="button" class="btn sm" data-a="psArtReset">↺ رجّع الرسمة لمكانها</button></div>`:''}</div>
@@ -5356,6 +5356,7 @@ function icScan(root){if(!root)return;if(root.nodeType===3)return icText(root);i
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')icText(m.target);else m.addedNodes.forEach(icScan)}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 icScan(document.body);
 
+var PS_ARTOPEN=false;
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>
