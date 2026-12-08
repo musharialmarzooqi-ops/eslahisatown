@@ -16,7 +16,7 @@ A single-page web app (one HTML file with all the CSS and JS) that manages stude
 ## Files
 - `src/app.html`: **the source; edit here**. It has no `<html>/<head>`. It contains `const FB_CONFIG=null;` and `const FB_ADMINS=[];` as placeholders. Don't touch them by hand.
 - `config.json`: Firebase settings and the admin list (injected at build time).
-- `build.py`: builds `dist/index.html` (adds the head, injects config). Run `python3 build.py`.
+- `build.py`: builds `dist/index.html` (adds the head, injects config). Run `python3 build.py`. It stamps a version (`<meta name="app-ver">` + `dist/version.json`); the page checks it every 3 min and when it becomes visible, reloads itself once per new version, or shows `.updbar` «حدّث الحين» if a modal is open or there are unsaved changes.
 - `wrangler.jsonc`: Cloudflare settings. The repo (github.com/musharialmarzooqi-ops/eslahisatown) is connected to Cloudflare Workers Builds: every push to `main` runs `python3 build.py` then `npx wrangler deploy`. Manual deploy (`npm run deploy`) is only a fallback.
 - `firestore.rules`: Firestore rules (published by hand in the Firebase console).
 - `tests/`: Playwright scripts used earlier for testing (poster, editor, UI). They inject state `S` in local mode.

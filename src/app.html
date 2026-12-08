@@ -808,6 +808,8 @@ body.tv-open{overflow:hidden}
 .ic{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;overflow:visible}
 .ic-green{color:var(--ok,#16803c)}.ic-red{color:var(--bad,#c0392b)}.ic-amber{color:#d98a00}.ic-gold{color:#f2b705}
 
+.updbar span{white-space:nowrap}.updbar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;background:#16304a;color:#fff;padding:10px 12px 10px 16px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:600;max-width:calc(100vw - 24px)}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5357,6 +5359,15 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')icText(
 icScan(document.body);
 
 var PS_ARTOPEN=false;
+/* ---------- تحديث تلقائي: لما تنزل نسخة جديدة الموقع يحدّث نفسه ---------- */
+(function(){const mine=(document.querySelector('meta[name="app-ver"]')||{}).content;if(!mine)return;let shown=false;
+  async function chk(){if(document.hidden)return;let v='';try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;v=(await r.json()).v||''}catch{return}
+    if(!v||v===mine)return;const busy=(M&&!$('#modal').hidden)||(typeof isDirty==='function'&&isDirty());
+    if(!busy&&sessionStorage.getItem('sas.upd')!==v){sessionStorage.setItem('sas.upd',v);location.reload();return}
+    if(shown)return;shown=true;const d=document.createElement('div');d.className='updbar';d.innerHTML='<span>✨ فيه تحديث جديد للموقع</span><button type="button" class="btn sm primary">حدّث الحين</button>';
+    d.querySelector('button').onclick=()=>{sessionStorage.setItem('sas.upd',v);location.reload()};document.body.appendChild(d)}
+  setInterval(chk,3*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,8000)})();
+
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>

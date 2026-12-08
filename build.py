@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """يبني dist/index.html من src/app.html مع حقن إعدادات Firebase والمشرفين."""
-import json, pathlib
+import json, pathlib, time
 root = pathlib.Path(__file__).parent
 cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
 src = (root / "src" / "app.html").read_text(encoding="utf-8")
@@ -8,15 +8,18 @@ a = "const FB_CONFIG=null;"; b = "const FB_ADMINS=[];"
 assert a in src and b in src, "FB placeholders missing in src/app.html"
 src = src.replace(a, "const FB_CONFIG=" + json.dumps(cfg["firebase"], separators=(",", ":")) + ";")
 src = src.replace(b, "const FB_ADMINS=" + json.dumps(cfg["admins"]) + ";")
+VER = time.strftime('%Y%m%d%H%M%S', time.gmtime())  # رقم النسخة: الموقع يقارنه بـ version.json ويحدّث نفسه
 head = ('<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>سجل العمل الطلابي</title><meta name="theme-color" content="#0b7a3e">'
         '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">'
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
-        '<meta name="apple-mobile-web-app-title" content="العمل الطلابي"></head><body>\n')
+        '<meta name="apple-mobile-web-app-title" content="العمل الطلابي">'
+        '<meta name="app-ver" content="' + VER + '"></head><body>\n')
 out = root / "dist"; out.mkdir(exist_ok=True)
 (out / "index.html").write_text(head + src + "\n</body></html>", encoding="utf-8")
 import shutil
 for f in ("sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"):
     shutil.copy(root / "src" / f, out / f)
-print("built", out / "index.html")
+(out / "version.json").write_text(json.dumps({"v": VER}), encoding="utf-8")
+print("built", out / "index.html", VER)
