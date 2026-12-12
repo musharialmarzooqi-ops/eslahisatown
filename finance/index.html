@@ -449,10 +449,10 @@ function renderReq(){
   $('#reqList').innerHTML=L.length?L.map(r=>reqCard(r)).join(''):'<div class="empty">لا توجد طلبات هنا</div>'}
 $('#reqF').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(b){reqF=b.dataset.rf;renderReq()}});
 $('#reqS').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(b){reqS=b.dataset.rs;renderReq()}});
-const MF=[['pending','بانتظار الاعتماد',r=>r.status==='pending'],['active','معتمدة وجارية',r=>['approved','given','draft'].includes(r.status)],['review','طلبات الإغلاق',r=>r.status==='review'],['closed','مغلقة',r=>r.status==='closed'],['rejected','مرفوضة',r=>r.status==='rejected'],['all','الكل',()=>true]];
+const MF=[['all','كل طلباتي',()=>true],['pending','بانتظار رد المسؤول',r=>['pending','review'].includes(r.status)],['active','معتمدة وجارية',r=>['approved','given','draft'].includes(r.status)],['review','طلبات الإغلاق',r=>r.status==='review'],['closed','مغلقة',r=>r.status==='closed'],['rejected','مرفوضة',r=>r.status==='rejected']];
 function renderMine(){const A=reqs.filter(r=>r.by===me).sort((a,b)=>b.createdAt-a.createdAt);
-  if(!mineF)mineF=(MF.find(f=>f[0]!=='all'&&A.some(f[2]))||MF[5])[0];
-  $('#mineF').innerHTML=MF.map(([k,n,f])=>{const c=A.filter(f).length;return `<button data-mf="${k}" aria-pressed="${mineF===k}">${n}${k!=='all'&&c?` <span class="num">(${c})</span>`:''}</button>`}).join('');$('#mineF').style.display=A.length?'':'none';
+  if(!mineF)mineF='all';
+  $('#mineF').innerHTML=MF.map(([k,n,f])=>{const c=A.filter(f).length;return `<button data-mf="${k}" aria-pressed="${mineF===k}">${n}${c?` <span class="num">(${c})</span>`:''}</button>`}).join('');$('#mineF').style.display=A.length?'':'none';
   const L=A.filter(MF.find(f=>f[0]===mineF)[2]);
   $('#mineHelp').innerHTML=(!members[me]?.phone?`<div class="banner">اكتب اسمك ورقم تلفونك عشان يعرفك المسؤول المالي ويبلغك. <button class="btn sm" data-act="profile">إضافة بياناتي</button></div>`:'')+
    (L.length?'':`<div class="panel"><div class="pb"><h3 style="margin:0 0 8px;font-size:17px">كيف يشتغل؟</h3><ol style="margin:0;padding-inline-start:20px;line-height:2"><li><b>سلفة:</b> تطلب مبلغ قبل الشراء ← يعتمده المسؤول ويسلّمك ← تشتري وتصوّر الفواتير ← ترجع الباقي ويُغلق الطلب.</li><li><b>استرداد:</b> دفعت من جيبك؟ صوّر الفواتير وأرسلها ← تراجعها المالية وتصرف لك المبلغ.</li><li>الذكاء الاصطناعي يقرأ الفاتورة: الجهة، المبلغ، التاريخ والوقت والأصناف — أنت تراجع بس.</li></ol></div></div>`);
@@ -678,7 +678,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     await put('members',{...(members[me]||{}),id:me,name:f.pname.trim(),phone:f.phone.trim(),at:Date.now()});
     let no=nextNo(reqs);try{const c=await db.collection('counter').doc('req').get();no=Math.max(no,((c.exists?c.data().n:0)||0)+1);await db.collection('counter').doc('req').set({id:'req',n:no})}catch(_){}
     const r={id:uid(),no,kind:f.kind,section:f.section,sub:f.sectionSub||'',amount:r3(f.amount),title:f.title,cat:f.cat,need:f.need,reason:f.reason,by:me,status:f.kind==='advance'?'pending':'draft',createdAt:Date.now()};
-    await put('requests',r);tab='mine';render();mineF=f.kind==='advance'?'pending':'active';render();toast(f.kind==='advance'?'وصل طلبك للمالية ✓':'أُنشئ طلب الاسترداد — أضف الفواتير الآن');if(f.kind==='reimburse')setTimeout(()=>uploadReceipt(r),400)})}
+    await put('requests',r);tab='mine';render();mineF='all';render();toast(f.kind==='advance'?'وصل طلبك للمالية ✓':'أُنشئ طلب الاسترداد — أضف الفواتير الآن');if(f.kind==='reimburse')setTimeout(()=>uploadReceipt(r),400)})}
   if(a==='remind'){const L=reqs.filter(overdue).sort((x,y)=>x.due.localeCompare(y.due));if(!L.length)return dialog('تذكير المتأخرين','<div class="banner i">ما في أحد متأخر ✓</div>',null,null);
     const msg=r=>`تذكير لطيف 🌷\nسلفة «${r.title}» استلمتها بمبلغ ${fmt(r.given)} د.ب، وكان موعد إغلاقها ${dLabel(r.due)}.\nنرجو إضافة الفواتير في الموقع وتقديم «طلب إغلاق السلفة» وإرجاع الباقي (${fmt(atHand(r))} د.ب).`;
     const txt='السلف المتأخرة — '+dLabel(today())+'\n'+L.map((r,i)=>`${i+1}. ${nmT(r.by)} (${members[r.by]?.phone||'—'}) — ${r.title} — باقي ${fmt(atHand(r))} د.ب — متأخر ${dayDiff(today(),r.due)} يوم`).join('\n');
@@ -705,7 +705,7 @@ document.addEventListener('change',e=>{if(e.target.name==='kind'&&$('#needW')){$
 $('#dF').addEventListener('submit',async e=>{e.preventDefault();if(!onOk)return close();
   const bad=[...e.target.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){$('#dErr').textContent='أكمل الخانات المطلوبة';bad.focus();return}
   const f=Object.fromEntries(new FormData(e.target));for(const k of['section','from','to'])if(f[k]){const q=potSplit(f[k]);f[k+'Pot']=f[k];f[k]=q.section;f[k+'Sub']=q.sub}const b=e.target.querySelector('[type=submit]');if(b)b.disabled=true;
-  const fn=onOk;close();try{await fn(f)}catch(err){$('#ov').classList.add('on');onOk=fn;$('#dErr').textContent=err?.message||'تعذّر الحفظ — تأكد من صلاحيتك';if(b)b.disabled=false}});
+  const fn=onOk;close();try{await fn(f)}catch(err){$('#ov').classList.add('on');onOk=fn;$('#dErr').textContent=/permission|insufficient/i.test(err?.code||err?.message||'')?'ما انحفظ: قواعد الحماية في قاعدة البيانات ما تسمح بعد. لازم مسؤول الموقع ينشر قواعد Firestore الجديدة، وبعدها جرّب مرة ثانية.':(err?.message||'تعذّر الحفظ — تأكد من صلاحيتك');if(b)b.disabled=false}});
 
 /* ======================== التقارير ======================== */
 let repA='',repB='';const dS=s0=>dLabel(s0);
