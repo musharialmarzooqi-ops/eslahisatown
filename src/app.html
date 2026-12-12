@@ -1173,7 +1173,7 @@ function renderBrand(){const swatch=(key,cur)=>`<div class="swatches">${PALETTE.
   <div class="dialog-f"><button type="button" class="btn" data-a="brReset">الرجوع للتصميم الافتراضي</button><div class="grow"><button type="button" class="btn" data-a="close">إغلاق</button>${canWrite?'<button type="button" class="btn primary" data-a="brSave">حفظ التصميم</button>':''}</div></div></div></div>`;
   applyBrand(brandCfg(BR))}
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej()};i.src=u})}
-async function shrinkImg(file,kind){const im=await loadImg(file);const[mw,mh]=kind==='cover'?[1600,700]:[420,420];const sc=Math.min(1,mw/im.naturalWidth,mh/im.naturalHeight);
+async function shrinkImg(file,kind){const im=await loadImg(file);const[mw,mh]=kind==='cover'?[1600,700]:[720,720];const sc=Math.min(1,mw/im.naturalWidth,mh/im.naturalHeight);
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const LIM=240000;let url;if(kind==='cover'){let q=.85;url=c.toDataURL('image/jpeg',q);while(url.length>LIM&&q>.45){q-=.1;url=c.toDataURL('image/jpeg',q)}}
   else{url=c.toDataURL('image/png');if(url.length>LIM)url=c.toDataURL('image/webp',.88);if(url.length>LIM||!url.startsWith('data:image/webp')&&url.length>LIM)url=c.toDataURL('image/jpeg',.85)}
