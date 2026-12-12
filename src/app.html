@@ -5691,6 +5691,28 @@ document.addEventListener('change',e=>{const i=e.target;if(i&&i.matches&&i.match
 {const _va=VIEWS.admin;if(_va)VIEWS.admin=function(){const h=_va.apply(this,arguments),i=h.indexOf('<h3 class="adh"');return i<0?h.replace(/<\/section>$/,scCard()+'</section>'):h.slice(0,i)+scCard()+h.slice(i)}}
 {const _rb=rpAllowed;rpAllowed=function(){return scOn('rp')?_rb():[]}}
 
+/* ---------- قص الفراغ حول الشعارات (يكبّر الشعار داخل إطاره) ---------- */
+function lgTrimCanvas(im){const W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)return null;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
+  let d;try{d=g.getImageData(0,0,W,H).data}catch{return null}
+  const at=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2],d[i+3]]},cs=[at(0,0),at(W-1,0),at(0,H-1),at(W-1,H-1)];
+  const bgClear=cs.filter(p=>p[3]<30).length>=3,bg=cs.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4,a[2]+p[2]/4],[0,0,0]),bgSolid=!bgClear&&cs.every(p=>p[3]>200&&Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2])<45);
+  if(!bgClear&&!bgSolid)return null;
+  const isBg=i=>bgClear?d[i+3]<30:(d[i+3]<30||Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2])<40);
+  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(isBg((y*W+x)*4))continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;const bw=x1-x0+1,bh=y1-y0+1;if(bw*bh>W*H*.86)return null;
+  const pad=Math.round(Math.max(bw,bh)*.03);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
+{const _sh=shrinkImg;shrinkImg=async function(file,kind){if(kind!=='logo')return _sh(file,kind);
+  try{const im=await loadImg(file),o=lgTrimCanvas(im);if(o){const b=await new Promise(r=>o.toBlob(r,'image/png'));if(b)return _sh(new File([b],'logo.png',{type:'image/png'}),kind)}}catch(e){console.error(e)}return _sh(file,kind)}}
+/* الشعارات المرفوعة قبل: تنقص مرة وحدة وتنحفظ (من حساب الإدارة) */
+const LG_DONE=new Set();
+async function lgFixOld(){if(!dataReady()||!can('brand')||typeof canWrite!=='undefined'&&!canWrite)return;
+  for(const k of Object.keys(S.branding)){if(!/^logo/.test(k))continue;const r=S.branding[k];if(!r||!r.data||r.trimmed||LG_DONE.has(r.data))continue;LG_DONE.add(r.data);
+    try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=r.data});const o=lgTrimCanvas(im);if(!o)continue;
+      const b=await new Promise(z=>o.toBlob(z,'image/png'));const url=await shrinkImg(new File([b],'logo.png',{type:'image/png'}),'logo-raw');
+      if(await put('branding',k,{data:url,trimmed:1,updatedAt:new Date().toISOString()})){S.branding={...S.branding,[k]:{data:url,trimmed:1}};render()}}catch(e){console.error(e)}}}
+setInterval(lgFixOld,15000);setTimeout(lgFixOld,4000);
+
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>
