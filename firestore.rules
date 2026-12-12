@@ -10,7 +10,7 @@ service cloud.firestore {
 
     // ===== المالية (/finance) =====
     // المسؤول المالي الوحيد
-    function finAdmin(){ return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() in ['salman.muteea@gmail.com']; }
+    function finAdmin(){ return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() in ['salman.muteea@gmail.com','mushari.almarzooqi@gmail.com']; }
     // مقدّم طلب: رئيس العمل الطلابي، رؤساء الأقسام، أو من فعّل له الرئيس «الطلبات المالية»
     function staffOf(){ return get(/databases/$(database)/documents/staff/$(get(/databases/$(database)/documents/access/$(request.auth.uid)).data.sid)).data; }
     function finStaffOK(s){
