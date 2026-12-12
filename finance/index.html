@@ -271,6 +271,7 @@ dl.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:
 .sumbox div{background:var(--sunken);border-radius:12px;padding:10px 12px}.sumbox small{display:block;color:var(--muted);font-size:12px}.sumbox b{font-size:18px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--raised);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.chk{display:flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--bad)}
 .pnb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 14px}.pnbt{display:flex;gap:6px}
 </style>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="dlg" id="dlg"><div class="dh"><h3 id="dT"></h3><button id="dX" type="button" aria-label="إغلاق">×</button></div><form id="dF" novalidate><div class="db" id="dB"></div><div class="df" id="dA"></div></form></div></div>
@@ -436,7 +437,7 @@ function reqCard(r,mine){const [msg,acts]=nextStep(r,mine),st=ST[r.status]||['',
   return `<article class="req" style="--sc:${SEC[r.section]?.c}"><div class="top"><div><h4>${esc(r.title)}</h4><div class="m"><span class="num">${no3('ط',r.no)}</span>${chip(r.section,r.sub)}<span>${r.kind==='advance'?'سلفة':'استرداد'}</span>${mine?'':`<span>${nm(r.by)}</span>`}<span>${esc(r.cat)}</span><span class="chip ${st[1]}">${st[0]}</span></div></div>
   <div class="a num">${fmt(r.approved||r.amount)}<small>${r.kind==='advance'&&r.given?'فواتير '+fmt(rTot(r)):r.kind==='reimburse'?'فواتير '+fmt(rTot(r)):'مطلوب'}</small></div></div>
   ${steps(r)}${r.reason?`<div class="why">${esc(r.reason)}</div>`:''}${r.note&&r.status!=='rejected'?`<div class="why" style="background:var(--gold-soft)"><b>ملاحظة المالية:</b> ${esc(r.note)}</div>`:''}
-  ${rBox(r)}<div class="next"><span>${esc(msg)}</span><span class="acts">${acts}${!mine&&canEditReq(r)?`<button class="btn sm" data-x="edit" data-id="${r.id}">تعديل</button>`:''}<button class="btn sm" data-x="open" data-id="${r.id}">${mine?'التفاصيل والتقرير':'التفاصيل والتقرير'}</button></span></div></article>`}
+  ${rBox(r)}<div class="next"><span>${esc(msg)}</span><span class="acts">${acts}${!mine&&canEditReq(r)?`<button class="btn sm" data-x="edit" data-id="${r.id}">تعديل</button>`:''}<button class="btn sm" data-x="open" data-id="${r.id}">${mine?'التفاصيل والتقرير':'التفاصيل والتقرير'}</button>${admin?`<button class="btn sm d" data-x="adel" data-id="${r.id}">حذف</button>`:''}</span></div></article>`}
 const canUp=r=>!['closed','rejected'].includes(r.status)&&(r.by===me||admin)&&(r.status!=='review'||admin);
 const canEditReq=r=>admin?r.status!=='closed':(r.by===me&&['pending','approved','draft'].includes(r.status));
 function rBox(r){const L=rOf(r);if(!L.length&&!canUp(r))return'';
@@ -468,6 +469,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
       if(adv&&f.now){await give(up,f.method)}else await put('requests',up);toast('اعتُمد الطلب ✓')})}
   if(a==='give')dialog('تسليم المبلغ',`<p style="margin:0">تسليم <b class="num">${fmt(r.approved||r.amount)}</b> د.ب إلى ${nm(r.by)} لـ«${esc(r.title)}».</p>${fld('طريقة التسليم','<select class="in" name="method"><option>نقدًا</option><option>تحويل بنكي</option><option>BenefitPay</option></select>')}`,'سلّمت المبلغ',async f=>{await give(r,f.method);toast('سُجّل التسليم ✓')});
   if(a==='reject')dialog('رفض الطلب',fld('سبب الرفض (يظهر للعضو)','<textarea class="in" name="note" required></textarea>'),'رفض الطلب',async f=>{await put('requests',{...r,status:'rejected',note:f.note,decidedAt:Date.now()});toast('رُفض الطلب')},'d');
+  if(a==='adel'&&admin)return adminDel(r);
   if(a==='del')confirmDlg('سحب الطلب؟','سيُحذف «'+esc(r.title)+'».',async()=>{await del('requests',r.id);toast('سُحب الطلب')});
   if(a==='up')uploadReceipt(r);
   if(a==='edit')editReq(r);
@@ -526,9 +528,21 @@ async function reqXLSX(r,btn){await ensureNames();const q=reqData(r),done=btn?bu
     if(q.T.length){title(ws,'الحركات المسجلة في الخزينة');table(ws,['التاريخ','الرقم','النوع','البيان','المبلغ'],q.T.map(t=>[t.date,String(t.no),TL[t.type],t.title,sgn(t)*t.amount]))}}))}catch(e){toast(e?.message||'تعذّر إنشاء Excel')}done()}
 function openReq(r){const H=(r.history||[]);
   dialog(no3('ط',r.no)+' — '+r.title,`${steps(r)}<dl class="kv"><dt>القسم</dt><dd>${potName(potOf(r))}</dd><dt>النوع</dt><dd>${r.kind==='advance'?'سلفة':'استرداد'}</dd><dt>صاحب الطلب</dt><dd>${nm(r.by)} ${wa(r.by,'بخصوص طلبك «'+r.title+'»:')}</dd><dt>المطلوب</dt><dd class="num">${fmt(r.amount)}</dd>${r.approved?`<dt>المعتمد</dt><dd class="num">${fmt(r.approved)}</dd>`:''}${r.given?`<dt>سُلّم</dt><dd>${fmt(r.given)} في ${dLabel(r.givenAt)}</dd>`:''}${r.due?`<dt>موعد الإغلاق</dt><dd>${dLabel(r.due)}</dd>`:''}<dt>الفواتير</dt><dd class="num">${fmt(rTot(r))}</dd>${r.need?`<dt>مطلوب قبل</dt><dd>${dLabel(r.need)}</dd>`:''}</dl>${r.reason?`<div class="why">${esc(r.reason)}</div>`:''}${thumbs(r)}`,null,null,'p',true,
-   `<button type="button" class="btn p" id="rPdf">تقرير PDF</button><button type="button" class="btn p" id="rXls">تقرير Excel</button>`+(admin&&!['closed'].includes(r.status)?`<button type="button" class="btn d" id="rDel">حذف الطلب</button>`:''));
+   `<button type="button" class="btn p" id="rPdf">تقرير PDF</button><button type="button" class="btn p" id="rXls">تقرير Excel</button>`+(admin?`<button type="button" class="btn d" id="rDel">حذف الطلب</button>`:''));
   $('#rPdf').onclick=e=>reqPDF(r,e.currentTarget);$('#rXls').onclick=e=>reqXLSX(r,e.currentTarget);
-  const d=$('#rDel');if(d)d.onclick=()=>confirmDlg('حذف الطلب؟','لن تُحذف الحركات المسجلة في الخزينة.',async()=>{await del('requests',r.id);toast('حُذف')})}
+  const d=$('#rDel');if(d)d.onclick=()=>adminDel(r)}
+/* المسؤول المالي يحذف أي طلب (سلفة أو استرداد) بأي حالة */
+function adminDel(r){const L=rOf(r),T=tx.filter(t=>t.reqId===r.id),kind=r.kind==='advance'?'السلفة':'طلب الاسترداد';
+  dialog('حذف '+kind+' '+no3('ط',r.no),`<div class="banner b">بيُحذف «${esc(r.title)}» — ${esc(nmT(r.by))} نهائيًا، وما يقدر يرجع.</div>
+   ${L.length?`<label class="chk"><input type="checkbox" name="rc" checked> احذف فواتيره (${L.length}) وصورها</label>`:''}
+   ${T.length?`<label class="chk"><input type="checkbox" name="tx"> احذف حركاته في الخزينة (${T.length}) بمجموع <b class="num">${fmt(T.reduce((a,t)=>a+(+t.amount||0),0))}</b> د.ب</label><p style="margin:0;font-size:13px;color:var(--muted)">لو المبلغ فعلًا انصرف، خلّ حركات الخزينة عشان يبقى الرصيد صحيح.</p>`:''}
+   <label class="chk"><input type="checkbox" name="pn" checked> بلّغ صاحب الطلب على جواله</label>`,'حذف نهائي',async f=>{
+    const bad=[];
+    if(f.rc)for(const x of L){try{if(x.assetId&&B?.delAsset)B.delAsset(x.assetId);await del('receipts',x.id)}catch(_){bad.push(x)}}
+    if(f.tx)for(const t of T){try{await del('tx',t.id)}catch(e){bad.push(t)}}
+    await del('requests',r.id);
+    if(f.pn&&r.by!==me)pnSend([{to:pnWhoOf(r.by),title:'حُذف طلبك',body:`${kind} «${r.title}» انحذف من المسؤول المالي`,url:'/finance/',tag:'fin-'+r.id}]);
+    toast(bad.length?'حُذف الطلب — بس بعض الحركات ما انحذفت (سنة مقفلة)':'حُذف الطلب ✓')},'d')}
 
 /* ======================== الفواتير والذكاء الاصطناعي ======================== */
 async function decode(file){try{return await createImageBitmap(file)}catch(_){}return await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>res(i);i.onerror=()=>rej(new Error('ما قدرنا نفتح الصورة — جرّب صورة ثانية أو صوّرها مرة ثانية'));i.src=u})}
