@@ -942,6 +942,13 @@ body.rpopen{overflow:hidden}
 .rppv{display:inline-block;width:26px;height:18px;border-radius:5px;vertical-align:-4px;margin-inline-end:6px;background:var(--accent);-webkit-mask:var(--pm) 0 0/12px repeat;mask:var(--pm) 0 0/12px repeat}
 .rppv.none{-webkit-mask:none;mask:none;background:none;border:1.5px dashed var(--muted)}.rppv.lg{-webkit-mask:none;mask:none;background:center/contain no-repeat var(--pv);opacity:.8}
 
+.finhero{display:flex;align-items:center;gap:16px;margin:10px 0 14px;padding:18px 20px;border-radius:20px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#0b5d3b,#13854f 60%,#1d9a5c);box-shadow:0 14px 30px -16px rgba(11,93,59,.7);position:relative;overflow:hidden}
+.finhero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 22px);pointer-events:none}
+.finhero .fhi{font-size:30px;width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.16)}
+.finhero .fht{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.finhero .fht b{font-size:20px}.finhero .fht small{font-size:14px;line-height:1.7;opacity:.92}.finhero u{text-decoration:none;font-weight:700;color:#ffe9a8}
+.finhero .fhb{flex:none;background:#fff;color:#0b5d3b;font-weight:800;padding:11px 18px;border-radius:12px;font-size:15px;position:relative;z-index:1}
+@media(max-width:600px){.finhero{flex-wrap:wrap}.finhero .fhb{width:100%;text-align:center}}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5735,7 +5742,14 @@ SC_FEATS.push(['finreq','الطلبات المالية (سلف واسترداد)
 {const _f=FORMS.staff.fields;FORMS.staff.fields=()=>{const f=_f();if(!ME().owner)return f;
   return[...f,{k:'xFin',l:'الطلبات المالية (سلفة / استرداد)',type:'select',opts:[['','تلقائي'],['1','نعم'],['0','لا']]},
     {note:()=>'«تلقائي»: رئيس العمل الطلابي ورؤساء الأقسام يقدرون يقدّمون طلبات مالية. المسؤول المالي سلمان مطيع يشوف كل الطلبات.'}]}}
-{const btn=()=>canFin()?`<a class="msbar finbar" href="${FIN_URL}"><span>💰</span><b>الطلبات المالية</b><em>سلفة أو استرداد · تابع طلباتك ◀</em></a>`:'';
+/* الطلبات المالية: مكانها الدائم تبويب «المالية»، وفي الرئيسية/صفحتي خلال فبراير 2027 بس (فترة التعريف) */
+const FIN_HOME_MONTH='2027-02';
+const finHero=()=>`<a class="finhero finbar" href="${FIN_URL}"><span class="fhi">💰</span><span class="fht"><b>الطلبات المالية</b><small>من هني تقدّم طلب <u>سلفة</u> (مبلغ قبل الشراء) أو <u>استرداد</u> (دفعت من جيبك)، وتتابع طلباتك لين تنغلق. المسؤول المالي: سلمان مطيع.</small></span><span class="fhb">افتح الطلبات ◀</span></a>`;
+{const _tf2=tabsFor;tabsFor=function(){const t=_tf2.apply(this,arguments);if(t.some(([k])=>k==='fin')||!canFin())return t;const c=scCfg();if(c.hideTabs.includes('fin')||c.hideFeat.includes('finreq'))return t;
+  const i=t.findIndex(([k])=>k==='reports');const x=['fin',(c.tabNames.fin||'').trim()||'المالية'];if(i<0)t.push(x);else t.splice(i,0,x);return t}}
+{const _vf=VIEWS.fin;VIEWS.fin=function(){if(!can('finance'))return canFin()?`<section class="sec"><h2>المالية</h2>${finHero()}</section>`:'';const h=_vf.apply(this,arguments);if(!canFin())return h;
+  const i=h.indexOf('<section class="sec">');return i<0?finHero()+h:h.slice(0,i+21)+finHero()+h.slice(i+21)}}
+{const btn=()=>canFin()&&today().slice(0,7)===FIN_HOME_MONTH?finHero():'';
   for(const k of ['home','me']){const f=VIEWS[k];if(!f)continue;VIEWS[k]=function(){const h=f.apply(this,arguments),b=btn();if(!b)return h;
     const i=h.indexOf('<section class="sec">');return i<0?b+h:h.slice(0,i+21)+b+h.slice(i+21)}}}
 
