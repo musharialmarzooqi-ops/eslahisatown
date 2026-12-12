@@ -62,3 +62,5 @@ A single-page web app (one HTML file with all the CSS and JS) that manages stude
   - Button `.rpbar` on home, stats, reports for `can('reports')`. Head/owner choose البذور/المعالي/الكل; a lead is locked to his own `sec`. الواحات excluded.
   - Pick year + term (or whole year). Slides 1280×720 scaled in `#rpdeck`; arrows/swipe/Esc. PDF = `window.print()` with temp `@page{size:1280px 720px}` and `body.rpprint`.
   - Slides: cover, overview (vs last year), activities, activity log (7/slide), students, honor board, follow-up, staff, finance, term comparison (year only), sector comparison (الكل only), summary, thanks.
+  - Design (per device, `localStorage['sas.rpd']` via `rpDz`/`rpDzSet`): theme light/warm/tint/dark (CSS vars on `.rpdeck.th-*`), color (sector or custom), title font, logo org/sector/both (`img('logo_'+sec)`), `off` = hidden slide keys (`RP_KEYS`).
+- **التحكم بالموقع** (`scCard` in the admin/الإعدادات tab, `can('brand')`): saved in `settings/main` as `hideTabs`, `hideFeat`, `tabNames`. `tabsFor` is wrapped to hide/rename tabs (home, admin, me, myact, wahat can't be hidden); features (`SC_FEATS`) hidden via injected `#scCss` + guarded `Act` handlers.
