@@ -930,6 +930,18 @@ body.rpopen{overflow:hidden}
 @media (max-width:620px){.scrow{grid-template-columns:auto 1fr}.scrow .input{grid-column:1/-1}}
 
 .finbar{text-decoration:none;color:inherit;margin-top:10px}
+/* زخرفة خلفية الشرائح + الشعار كامل داخل الدائرة */
+.rpcov .lg{object-fit:contain;padding:16px;box-sizing:border-box}
+.rpslide header img{object-fit:contain;padding:6px;box-sizing:border-box;background:#fff}
+.rpslide{isolation:isolate}
+.rppat{position:absolute;inset:0;z-index:-1;pointer-events:none;background-color:var(--rc);opacity:var(--pa,.07);-webkit-mask:var(--pm) 0 0/var(--ps) repeat;mask:var(--pm) 0 0/var(--ps) repeat}
+.rpslide.cover .rppat{background-color:#fff;opacity:var(--pac,.1)}
+.rppat.lgp{background:var(--plogo) 0 0/var(--pls,200px) repeat;-webkit-mask:none;mask:none;opacity:var(--pal,.06)}
+.rpslide.cover .rppat.lgp{opacity:var(--palc,.14)}
+.rpdeck[data-pat] .rpslide.cover::before{display:none}
+.rppv{display:inline-block;width:26px;height:18px;border-radius:5px;vertical-align:-4px;margin-inline-end:6px;background:var(--accent);-webkit-mask:var(--pm) 0 0/12px repeat;mask:var(--pm) 0 0/12px repeat}
+.rppv.none{-webkit-mask:none;mask:none;background:none;border:1.5px dashed var(--muted)}.rppv.lg{-webkit-mask:none;mask:none;background:center/contain no-repeat var(--pv);opacity:.8}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5726,6 +5738,40 @@ SC_FEATS.push(['finreq','الطلبات المالية (سلف واسترداد)
 {const btn=()=>canFin()?`<a class="msbar finbar" href="${FIN_URL}"><span>💰</span><b>الطلبات المالية</b><em>سلفة أو استرداد · تابع طلباتك ◀</em></a>`:'';
   for(const k of ['home','me']){const f=VIEWS[k];if(!f)continue;VIEWS[k]=function(){const h=f.apply(this,arguments),b=btn();if(!b)return h;
     const i=h.indexOf('<section class="sec">');return i<0?b+h:h.slice(0,i+21)+b+h.slice(i+21)}}}
+
+
+/* ===== زخرفة خلفية الشرائح ===== */
+const RP_PATS=[['lines','خطوط'],['logo','الشعار مكرر'],['dots','نقاط'],['grid','مربعات'],['stars','نجوم'],['waves','أمواج'],['none','بدون']];
+const RP_PSVG={
+  lines:['<path d="M0 40L40 0M-10 10L10-10M30 50L50 30" stroke="#fff" stroke-width="2"/>',40],
+  dots:['<circle cx="12" cy="12" r="2.6" fill="#fff"/>',24],
+  grid:['<path d="M0 .5H32M.5 0V32" stroke="#fff" stroke-width="1.5" fill="none"/>',32],
+  stars:['<g fill="none" stroke="#fff" stroke-width="1.6"><rect x="17" y="17" width="26" height="26"/><rect x="17" y="17" width="26" height="26" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="5"/></g>',60],
+  waves:['<path d="M0 10Q15 0 30 10T60 10" stroke="#fff" stroke-width="2" fill="none"/>',60]};
+const rpPatUrl=k=>{const v=RP_PSVG[k];return v?`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${v[1]}" height="${v[1]}">${v[0]}</svg>`)}")`:''};
+const RP_PST=[[.04,.07,.03,.07],[.07,.11,.05,.11],[.11,.17,.08,.17]];/* [محتوى، غلاف، شعار محتوى، شعار غلاف] */
+const _rpTile={};
+function rpLogoTile(u){if(!u)return Promise.resolve('');if(_rpTile[u])return Promise.resolve(_rpTile[u]);
+  return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas"),W=220;c.width=c.height=W;const x=c.getContext('2d'),k=Math.min(60/im.width,60/im.height),w=im.width*k,h=im.height*k;
+    [[W*.25,W*.25],[W*.75,W*.75]].forEach(([cx,cy])=>x.drawImage(im,cx-w/2,cy-h/2,w,h));_rpTile[u]=c.toDataURL('image/png');res(_rpTile[u])}catch(e){res('')}};im.onerror=()=>res('');im.src=u})}
+async function rpPatApply(el){const Z=rpDz(),k=Z.pat||'lines',st=RP_PST[Math.max(0,Math.min(2,(+Z.pst||2)-1))];
+  el.querySelectorAll('.rppat').forEach(x=>x.remove());el.removeAttribute('data-pat');if(k==='none'){el.setAttribute('data-pat','none');return}
+  let tile='';if(k==='logo'){const secL=SLD.sec!=='all'?img('logo_'+SLD.sec):'',orgL=img('logo')||($('#inLogo')||{}).src||'';tile=await rpLogoTile(Z.plogo==='org'?orgL:(secL||orgL));if(!tile)return}
+  el.setAttribute('data-pat',k);
+  if(k==='logo'){el.style.setProperty('--plogo',`url("${tile}")`);el.style.setProperty('--pal',st[2]);el.style.setProperty('--palc',st[3])}
+  else{el.style.setProperty('--pm',rpPatUrl(k));el.style.setProperty('--ps',RP_PSVG[k][1]+'px');el.style.setProperty('--pa',st[0]);el.style.setProperty('--pac',st[1])}
+  el.querySelectorAll('.rpslide').forEach(sl=>{if(!sl.classList.contains('cover')&&Z.patAll!=='1')return;const d=document.createElement('div');d.className='rppat'+(k==='logo'?' lgp':'');sl.prepend(d)})}
+{const _show=rpShow;rpShow=function(){_show.apply(this,arguments);const el=$('#rpdeck');if(el)rpPatApply(el)}}
+/* خيارات الزخرفة داخل لوحة «تصميم الشرائح» */
+{const _open=rpOpen;rpOpen=function(){_open.apply(this,arguments);const box=document.querySelector('.rpdz');if(!box||box.querySelector('.rppatopts'))return;
+  const Z=rpDz(),k=Z.pat||'lines',secL=SLD.sec!=='all'?img('logo_'+SLD.sec):'',orgL=img('logo')||($('#inLogo')||{}).src||'',lgU=Z.plogo==='org'?orgL:(secL||orgL);
+  const b=(key,v,label,on)=>`<button type="button" class="rpopt ${on?'on':''}" aria-pressed="${on}" data-a="rpDz" data-v="${key}|${v}">${label}</button>`;
+  const w=document.createElement('div');w.className='rppatopts';
+  w.innerHTML=`<div class="label">زخرفة الخلفية</div><div class="rpopts">${RP_PATS.map(([v,l])=>b('pat',v,`<i class="rppv ${v==='none'?'none':v==='logo'?'lg':''}" style="${v==='logo'?`--pv:url('${esc(lgU)}')`:`--pm:${esc(rpPatUrl(v))}`}"></i>${l}`,k===v)).join('')}</div>
+   ${k==='logo'&&secL?`<div class="label">أي شعار يتكرر؟</div><div class="rpopts">${b('plogo','sec','شعار القطاع',Z.plogo!=='org')}${b('plogo','org','شعار الجمعية',Z.plogo==='org')}</div>`:''}
+   ${k!=='none'?`<div class="label">وضوح الزخرفة</div><div class="rpopts">${b('pst','1','خفيفة',(Z.pst||'2')==='1')}${b('pst','2','متوسطة',(Z.pst||'2')==='2')}${b('pst','3','واضحة',(Z.pst||'2')==='3')}</div>
+   <div class="label">مكانها</div><div class="rpopts">${b('patAll','','الغلاف بس',Z.patAll!=='1')}${b('patAll','1','كل الشرائح',Z.patAll==='1')}</div>`:''}`;
+  const fontL=[...box.querySelectorAll('.label')].find(x=>x.textContent.trim()==='اللون الرئيسي');(fontL||box.querySelector('.label')).before(w)}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
