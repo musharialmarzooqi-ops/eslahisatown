@@ -21,5 +21,16 @@ out = root / "dist"; out.mkdir(exist_ok=True)
 import shutil
 for f in ("sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"):
     shutil.copy(root / "src" / f, out / f)
+# موقع المالية: رابط منفصل /finance (نفس مشروع Firebase، بيانات منفصلة fin_*)
+fin = (root / "finance" / "index.html").read_text(encoding="utf-8")
+fa, fb = "  firebase:null,", "  heads:[],"
+assert fa in fin and fb in fin, "finance CONFIG placeholders missing"
+fin = fin.replace(fa, "  firebase:" + json.dumps(cfg["firebase"], separators=(",", ":")) + ",", 1)
+fin = fin.replace(fb, "  heads:" + json.dumps(cfg["admins"]) + ",", 1)
+fo = out / "finance"; (fo / "fonts").mkdir(parents=True, exist_ok=True)
+(fo / "index.html").write_text(fin, encoding="utf-8")
+shutil.copy(root / "finance" / "logo.jpg", fo / "logo.jpg")
+for f in (root / "finance" / "fonts").glob("*.ttf"):
+    shutil.copy(f, fo / "fonts" / f.name)
 (out / "version.json").write_text(json.dumps({"v": VER}), encoding="utf-8")
 print("built", out / "index.html", VER)

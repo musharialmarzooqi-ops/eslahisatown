@@ -5,6 +5,31 @@ service cloud.firestore {
     function isStaff(){ return request.auth != null && exists(/databases/$(database)/documents/access/$(request.auth.uid)); }
     match /access/{uid}{ allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid); allow write: if isAdmin(); }
     match /public/{doc}{ allow read: if true; allow write: if isAdmin(); }
-    match /{col}/{id}{ allow read, write: if col != 'access' && col != 'public' && (isAdmin() || isStaff()); }
+    // بيانات العمل الطلابي (كل شي ما عدا المالية fin_*)
+    match /{col}/{id}{ allow read, write: if col != 'access' && col != 'public' && !col.matches('fin_.*') && (isAdmin() || isStaff()); }
+
+    // ===== المالية (/finance) =====
+    // المسؤول المالي الوحيد
+    function finAdmin(){ return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() in ['salman.muteea@gmail.com']; }
+    // مقدّم طلب: رئيس العمل الطلابي، رؤساء الأقسام، أو من فعّل له الرئيس «الطلبات المالية»
+    function staffOf(){ return get(/databases/$(database)/documents/staff/$(get(/databases/$(database)/documents/access/$(request.auth.uid)).data.sid)).data; }
+    function finStaffOK(s){
+      return s.get('xFin', '') == '1' || (s.get('xFin', '') != '0' && (
+        s.get('perm', '') in ['lead', 'head'] ||
+        (!(s.get('perm', '') in ['worker', 'supervisor']) && s.get('role', '').matches('.*(رئيس|مسؤول|مسئول).*'))));
+    }
+    function finUser(){ return finAdmin() || isAdmin() || (isStaff() && finStaffOK(staffOf())); }
+
+    match /fin_tx/{id}{ allow read, write: if finAdmin(); }
+    match /fin_private/{id}{ allow read, write: if finAdmin(); }
+    match /fin_requests/{id}{ allow read, write: if finAdmin(); }
+    match /fin_receipts/{id}{ allow read, write: if finAdmin(); }
+    match /fin_settings/{id}{ allow read: if finUser(); allow write: if finAdmin(); }
+    match /fin_reqs/{uid}{
+      allow read, write: if finAdmin() || (finUser() && request.auth.uid == uid);
+      match /{sub}/{id}{ allow read, write: if finAdmin() || (finUser() && request.auth.uid == uid); }
+    }
+    match /fin_rhash/{id}{ allow read, write: if finUser(); }
+    match /fin_counter/{id}{ allow read, write: if finUser(); }
   }
 }

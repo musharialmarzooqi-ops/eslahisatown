@@ -929,6 +929,7 @@ body.rpopen{overflow:hidden}
 .sctg input:checked+span{background:var(--ok)}.sctg input:checked+span::after{inset-inline-start:21px}
 @media (max-width:620px){.scrow{grid-template-columns:auto 1fr}.scrow .input{grid-column:1/-1}}
 
+.finbar{text-decoration:none;color:inherit;margin-top:10px}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5712,6 +5713,19 @@ async function lgFixOld(){if(!dataReady()||!can('brand')||typeof canWrite!=='und
       const b=await new Promise(z=>o.toBlob(z,'image/png'));const url=await shrinkImg(new File([b],'logo.png',{type:'image/png'}),'logo-raw');
       if(await put('branding',k,{data:url,trimmed:1,updatedAt:new Date().toISOString()})){S.branding={...S.branding,[k]:{data:url,trimmed:1}};render()}}catch(e){console.error(e)}}}
 setInterval(lgFixOld,15000);setTimeout(lgFixOld,4000);
+
+/* ---------- الطلبات المالية: رابط موقع المالية (/finance) لمن له صلاحية ---------- */
+/* نفس شرط قواعد Firestore: الإدارة (Google) + رئيس العمل الطلابي ورؤساء الأقسام + من يفعّل له «الطلبات المالية» */
+function canFin(){const m=ME();if(!m.sid)return !!m.owner;const s=S.staff[m.sid];if(!s)return false;const x=String(s.xFin||'');if(x==='1')return true;if(x==='0')return false;
+  const p=s.perm;if(['worker','supervisor','lead','head'].includes(p))return p==='lead'||p==='head';return/رئيس|مسؤول|مسئول/.test(String(s.role||''))}
+const FIN_URL='/finance/';
+SC_FEATS.push(['finreq','الطلبات المالية (سلف واسترداد)','.finbar',[]]);
+{const _f=FORMS.staff.fields;FORMS.staff.fields=()=>{const f=_f();if(!ME().owner)return f;
+  return[...f,{k:'xFin',l:'الطلبات المالية (سلفة / استرداد)',type:'select',opts:[['','تلقائي'],['1','نعم'],['0','لا']]},
+    {note:()=>'«تلقائي»: رئيس العمل الطلابي ورؤساء الأقسام يقدرون يقدّمون طلبات مالية. المسؤول المالي سلمان مطيع يشوف كل الطلبات.'}]}}
+{const btn=()=>canFin()?`<a class="msbar finbar" href="${FIN_URL}"><span>💰</span><b>الطلبات المالية</b><em>سلفة أو استرداد · تابع طلباتك ◀</em></a>`:'';
+  for(const k of ['home','me']){const f=VIEWS[k];if(!f)continue;VIEWS[k]=function(){const h=f.apply(this,arguments),b=btn();if(!b)return h;
+    const i=h.indexOf('<section class="sec">');return i<0?b+h:h.slice(0,i+21)+b+h.slice(i+21)}}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);

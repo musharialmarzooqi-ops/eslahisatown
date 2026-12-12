@@ -5,3 +5,4 @@ backups/
 __pycache__/
 .wrangler/
 !src/icon-*.png
+!finance/logo.jpg

@@ -6,6 +6,7 @@
     "deploy": "python3 build.py && npx wrangler deploy"
   },
   "dependencies": {
-    "@netlify/blobs": "^11.1.12"
+    "@netlify/blobs": "^11.1.12",
+    "@anthropic-ai/sdk": "^1.20.0"
   }
 }
