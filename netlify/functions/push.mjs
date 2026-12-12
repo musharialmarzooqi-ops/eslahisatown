@@ -1,5 +1,6 @@
 // إشعارات الجوال (Web Push) — دالة Netlify مجانية بدون أي خدمة مدفوعة.
 // كل العمليات (عدا جلب المفتاح العام) تتطلب رمز دخول Firebase صالح لعامل أو إداري.
+import { verifyFinAdmin } from "../lib/fin-core.mjs";
 import { vapidKeys, verifyToken, putSub, sendTo, expandTo, savePlan, PID } from "../lib/push-core.mjs";
 export { encryptPayload, vapidAuth } from "../lib/push-core.mjs";
 
@@ -19,8 +20,16 @@ export default async (req) => {
   if (req.method === "GET" && url.searchParams.get("op") === "key") return json({ key: (await vapidKeys()).pub });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let body; try { body = await req.json() } catch { return json({ error: "bad" }, 400) }
-  if (!(await verifyToken(body.token))) return json({ error: "auth" }, 401);
-  if (body.op === "sub") return json({ ok: await putSub(String(body.who || ""), body.sub) });
+  const who0 = String(body.who || "");
+  // المسؤول المالي (مب من مستخدمي العمل الطلابي): يقدر يسجّل جهازه كـ fin_admin ويرسل بس
+  // وما أحد غيره يقدر يسجّل جهاز باسم fin_admin
+  if (body.op === "sub" && who0 === "fin_admin") {
+    if (!(await verifyFinAdmin(body.token))) return json({ error: "auth" }, 401);
+    return json({ ok: await putSub(who0, body.sub) });
+  }
+  const student = await verifyToken(body.token);
+  if (!student && !(body.op === "send" && (await verifyFinAdmin(body.token)))) return json({ error: "auth" }, 401);
+  if (body.op === "sub") return json({ ok: await putSub(who0, body.sub) });
   if (body.op === "plan") return json({ ok: true, n: await savePlan(body.items) });
   if (body.op !== "send") return json({ error: "op" }, 400);
   const msgs = body.msgs;

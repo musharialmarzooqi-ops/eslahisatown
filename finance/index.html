@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/finance/manifest.webmanifest"><link rel="apple-touch-icon" href="/finance/logo.jpg"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>مالية فرع مدينة عيسى</title>
 <style>
 /* VOICE: دفتر خزينة عملي — الشاشة الأولى تقول لك ماذا تفعل الآن
@@ -270,6 +271,7 @@ dl.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:
 .sumbox div{background:var(--sunken);border-radius:12px;padding:10px 12px}.sumbox small{display:block;color:var(--muted);font-size:12px}.sumbox b{font-size:18px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--raised);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.pnb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 14px}.pnbt{display:flex;gap:6px}
 </style>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="dlg" id="dlg"><div class="dh"><h3 id="dT"></h3><button id="dX" type="button" aria-label="إغلاق">×</button></div><form id="dF" novalidate><div class="db" id="dB"></div><div class="df" id="dA"></div></form></div></div>
 <div class="toast" id="toast"></div>
@@ -310,7 +312,7 @@ async function firebaseBackend(){
   async function aiCall(prompt,images,json){const imgs=[];for(const b of[].concat(images||[]))imgs.push(await b2b64(await finShrink(b)));
     const res=await fetch(CONFIG.aiUrl,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await tok()},body:JSON.stringify({prompt,images:imgs,json})});
     if(res.status===429)throw{code:'rate_limited'};if(!res.ok)throw{code:'upstream_error'};const d=await res.json();if(!json)return d.text;const s=d.text,a=s.indexOf('{'),b=s.lastIndexOf('}');return JSON.parse(s.slice(a,b+1))}
-  return{db,me:u.uid,admin:isAdm,
+  return{db,me:u.uid,admin:isAdm,tok,
     profiles:async ids=>Object.fromEntries(ids.map(i=>[i,members[i]?.name||''])),ai,
     upload:async b=>{const blob=await finShrink(b);const r=await fetch(CONFIG.fileUrl,{method:'POST',headers:{'content-type':blob.type||'image/jpeg',authorization:'Bearer '+await tok()},body:blob});if(!r.ok)throw new Error('upload');const d=await r.json();return{id:d.id,url:CONFIG.fileUrl+'?id='+d.id}},
     delAsset:async id=>{try{await fetch(CONFIG.fileUrl+'?op=del&id='+encodeURIComponent(id),{method:'POST',headers:{authorization:'Bearer '+await tok()}})}catch(_){}},
@@ -939,8 +941,9 @@ const fhash=t=>{let h=5381;for(const ch of String(t))h=((h<<5)+h+ch.charCodeAt(0
 const lockEnd=()=>{const Y=Object.keys(set.closed||{}).map(Number);return Y.length?Math.max(...Y)+'-12-31':''};
 const isLocked=d=>!!d&&!!lockEnd()&&d<=lockEnd();
 const openDate=d=>isLocked(d)||!d?today():d;
-async function put(c,o){if(!db)throw new Error('قاعدة البيانات غير متصلة');if(c==='tx'&&!o._force&&isLocked(o.date))throw new Error('سنة '+o.date.slice(0,4)+' مقفلة — ما تقدر تضيف أو تعدّل حركات فيها');if(o._force){o={...o};delete o._force}if(c==='receipts'&&!o.owner)o={...o,owner:ownerOf(o)};
+async function put(c,o){const _pv=c==='requests'?reqs.find(x=>x.id===o.id):null;if(!db)throw new Error('قاعدة البيانات غير متصلة');if(c==='tx'&&!o._force&&isLocked(o.date))throw new Error('سنة '+o.date.slice(0,4)+' مقفلة — ما تقدر تضيف أو تعدّل حركات فيها');if(o._force){o={...o};delete o._force}if(c==='receipts'&&!o.owner)o={...o,owner:ownerOf(o)};
   await db.collection(pathOf(c,o)).doc(o.id).set(JSON.parse(JSON.stringify(o)));
+  if(c==='requests')try{pnReq(o,_pv)}catch(_){}
   if(c==='receipts'){try{if(o.status==='rejected')await db.collection('rhash').doc(o.id).delete();else await db.collection('rhash').doc(o.id).set({id:o.id,ph:o.ph||'',k:o.date&&o.vendor?fhash(normV(o.vendor)+'|'+r3(o.total)+'|'+o.date):'',rn:o.receiptNo?fhash(String(o.receiptNo).trim()):'',no:reqs.find(r=>r.id===o.reqId)?.no||0})}catch(_){}}}
 async function del(c,id){if(!db)return;if(c==='tx'){const t=tx.find(x=>x.id===id);if(t&&isLocked(t.date))throw new Error('سنة '+t.date.slice(0,4)+' مقفلة — ما تقدر تحذف حركاتها')}const o=(c==='requests'?reqs:c==='receipts'?rcpts:[]).find(x=>x.id===id)||{id,by:me};await db.collection(pathOf(c,o)).doc(id).delete();if(c==='receipts')try{await db.collection('rhash').doc(id).delete()}catch(_){}}
 let rt=0;const later=()=>{clearTimeout(rt);rt=setTimeout(render,30)};
@@ -952,7 +955,54 @@ async function migrateOld(){try{const a=await db.collection('requests').get(),b=
   const owners=new Set(R0.map(r=>r.by));for(const u of owners)await db.collection('reqs').doc(u).set({id:u,...(members[u]||{})});
   for(const r of R0){await db.collection(`reqs/${r.by}/items`).doc(r.id).set(r);await db.collection('requests').doc(r.id).delete()}
   for(const x of C0){const o=R0.find(r=>r.id===x.reqId)?.by||x.by;await db.collection(`reqs/${o}/rcpts`).doc(x.id).set({...x,owner:o});await db.collection('requests').doc(x.id).delete().catch(()=>{});await db.collection('receipts').doc(x.id).delete()}}catch(_){}}
-function render(){renderTabs();renderBar();
+
+/* ======================== إشعارات الجوال (Web Push عبر /api/push) ======================== */
+const PN={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,on:false};
+const pnWho=()=>realAdmin?'fin_admin':(members[me]?.sid||'admin_'+me);
+const pnWhoOf=uid=>members[uid]?.sid||'admin_'+uid;
+const pnIos=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pnStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function pnPost(b){if(!B?.tok)return null;try{const r=await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,token:await B.tok()})});return r.ok?await r.json():null}catch(_){return null}}
+function pnSend(msgs){msgs=msgs.filter(m=>m&&m.to);if(msgs.length)pnPost({op:'send',msgs})}
+function pnKey(b64){const p='='.repeat((4-b64.length%4)%4),r=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function pnReg(){return navigator.serviceWorker.register('/sw.js',{scope:'/'})}
+async function pnCheck(){if(!PN.ok||!B?.tok){PN.on=false;return pnBar()}
+  try{const g=await pnReg(),s=await g.pushManager.getSubscription();PN.on=!!s&&Notification.permission==='granted';
+    if(PN.on)pnPost({op:'sub',who:pnWho(),sub:s.toJSON()})}catch(_){PN.on=false}pnBar()}
+async function pnEnable(){
+  if(!PN.ok){if(pnIos()&&!pnStandalone())return pnIosHelp();return toast('المتصفح هذا ما يدعم الإشعارات')}
+  try{const p=await Notification.requestPermission();if(p!=='granted')return toast('ما انسمح بالإشعارات — فعّلها من إعدادات المتصفح');
+    const k=await fetch('/api/push?op=key').then(r=>r.ok?r.json():null).catch(()=>null);if(!k?.key)return toast('الإشعارات غير متاحة حاليًا');
+    const g=await pnReg();await navigator.serviceWorker.ready;let s=await g.pushManager.getSubscription();
+    if(!s)s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pnKey(k.key)});
+    const r=await pnPost({op:'sub',who:pnWho(),sub:s.toJSON()});if(!r?.ok)return toast('تعذّر تفعيل الإشعارات، حاول مرة ثانية');
+    PN.on=true;pnBar();toast('تفعّلت إشعارات الجوال ✓');
+    pnSend([{to:pnWho(),title:'تفعّلت الإشعارات ✓',body:realAdmin?'بيوصلك إشعار مع كل طلب مالي جديد وكل طلب إغلاق.':'بيوصلك إشعار لما يتغيّر وضع طلباتك المالية.',url:'/finance/',tag:'fin-test'}])
+  }catch(_){toast('تعذّر تفعيل الإشعارات، حاول مرة ثانية')}}
+function pnIosHelp(){dialog('تفعيل الإشعارات على الآيفون/الآيباد',`<ol style="margin:0;padding-inline-start:20px;line-height:2">
+  <li>افتح هالصفحة في <b>Safari</b>.</li><li>اضغط زر المشاركة <b>⬆️</b>.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
+  <li>افتح المالية من الأيقونة الجديدة واضغط <b>«فعّل الإشعارات»</b>.</li></ol><p style="margin:0;font-size:13px;color:var(--muted)">يحتاج iOS 16.4 أو أحدث.</p>`,null,null)}
+function pnBar(){let el=$('#pnBar');if(!el){el=document.createElement('div');el.id='pnBar';$('#viewBar').after(el)}
+  const hide=!ready||!me||PN.on||localStorage.getItem('fin.pnx')==='1'||(!PN.ok&&!(pnIos()&&!pnStandalone()));
+  el.innerHTML=hide?'':`<div class="banner pnb"><span><b>🔔 إشعارات الجوال</b> — ${realAdmin?'يوصلك تنبيه أول ما ينرفع طلب مالي جديد أو طلب إغلاق.':'يوصلك تنبيه لما ينعتمد طلبك أو ينرفض أو يتسلّم أو ينغلق.'}</span><span class="pnbt"><button type="button" class="btn sm p" id="pnOn">فعّل الإشعارات</button><button type="button" class="btn sm" id="pnNo">لاحقًا</button></span></div>`;
+  $('#pnOn')?.addEventListener('click',pnEnable);$('#pnNo')?.addEventListener('click',()=>{localStorage.setItem('fin.pnx','1');pnBar()})}
+/* إشعار تلقائي مع كل تغيير في حالة الطلب */
+function pnReq(o,pv){const t=`«${o.title||'طلب'}»`,n=typeof no3==='function'&&o.no?no3('ط',o.no)+' · ':'',ps=pv?.status,st=o.status;if(ps===st)return;
+  const who=nmT?nmT(o.by):'',kind=o.kind==='advance'?'سلفة':'استرداد',U='/finance/';
+  if(o.by===me&&!admin){/* مقدّم الطلب ← المسؤول المالي */
+    if(!pv&&st==='pending')return pnSend([{to:'fin_admin',title:'طلب سلفة جديد',body:`${n}${who} طلب ${fmt(o.amount)} د.ب لـ${t}`,url:U,tag:'fin-'+o.id}]);
+    if(!pv&&st==='draft')return pnSend([{to:'fin_admin',title:'طلب استرداد جديد',body:`${n}${who} بدأ طلب استرداد ${fmt(o.amount)} د.ب لـ${t} — بيرفع الفواتير`,url:U,tag:'fin-'+o.id}]);
+    if(st==='review')return pnSend([{to:'fin_admin',title:o.kind==='advance'?'طلب إغلاق سلفة':'طلب استرداد جاهز للمراجعة',body:`${n}${who} — ${t}: فواتير ${fmt(rTot(o))} د.ب`,url:U,tag:'fin-'+o.id}]);
+    return}
+  if(!realAdmin||o.by===me)return;/* المسؤول المالي ← صاحب الطلب */
+  const to=pnWhoOf(o.by),M={
+    approved:['اعتُمد طلبك ✓',`${kind} ${t} بمبلغ ${fmt(o.approved||o.amount)} د.ب — استلم المبلغ من المسؤول المالي`],
+    given:ps==='review'?['طلبك رجع لك للتعديل',`${t}: ${o.note||'راجع الملاحظة في الموقع'}`]:['استلمت السلفة ✓',`${t}: ${fmt(o.given)} د.ب${o.due?' — أغلقها قبل '+dLabel(o.due):''}. ارفع الفواتير بعد الشراء`],
+    draft:ps==='review'?['طلبك رجع لك للتعديل',`${t}: ${o.note||'راجع الملاحظة في الموقع'}`]:(ps==='pending'?['اعتُمد طلبك ✓',`استرداد ${t} — ارفع الفواتير وقدّم طلب الاسترداد`]:null),
+    rejected:['رُفض طلبك',`${t}${o.note?': '+o.note:''}`],
+    closed:['أُغلق طلبك ✓',`${t} — شكرًا لك، تم تسجيل الفواتير${o.kind==='reimburse'?' وصرف '+fmt(o.spent||rTot(o))+' د.ب':''}`]}[st];
+  if(M)pnSend([{to,title:M[0],body:M[1],url:U,tag:'fin-'+o.id}])}
+function render(){renderTabs();renderBar();pnBar();
   ({today:renderToday,req:renderReq,mine:renderMine,led:renderLed,rep:renderRep,set:renderSet})[tab]?.();flushNames()}
 render();$('#dchip').textContent=fullDate();
 
@@ -971,7 +1021,7 @@ render();$('#dchip').textContent=fullDate();
   else{db.collection('reqs').doc(me).onSnapshot(s=>{if(s.exists)members[me]=s.data();setWho();later()},()=>{});box(me)}
   db.collection('settings').doc('main').onSnapshot(s=>{if(s.exists){set={...set,...s.data()};delete $('#capIn').dataset.f}later()},()=>{});
   if(realAdmin){sub('tx',d=>tx=d);db.collection('private').doc('ai').onSnapshot(s=>{if(s.exists){ai=s.data();later()}},()=>{});db.collection('private').doc('reports').onSnapshot(s=>{if(s.exists){reps=s.data();later()}},()=>{})}
-  render();
+  render();pnCheck();
 })();
 }
 </script>

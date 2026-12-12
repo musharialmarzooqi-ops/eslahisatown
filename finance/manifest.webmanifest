@@ -1,0 +1,15 @@
+{
+  "name": "مالية فرع مدينة عيسى",
+  "short_name": "المالية",
+  "start_url": "/finance/",
+  "scope": "/finance/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#ffffff",
+  "theme_color": "#0f3d3e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

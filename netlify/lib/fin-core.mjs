@@ -10,3 +10,11 @@ export async function verifyFin(token) {
     return r.status === 200 || r.status === 404;
   } catch { return false }
 }
+/* fin_private مسموح بس للمسؤول المالي — يثبت إن الرمز له */
+export async function verifyFinAdmin(token) {
+  if (!token || token.length > 4000) return false;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents/fin_private/ai?mask.fieldPaths=x`, { headers: { Authorization: "Bearer " + token } });
+    return r.status === 200 || r.status === 404;
+  } catch { return false }
+}
