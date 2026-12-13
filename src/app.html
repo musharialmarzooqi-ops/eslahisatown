@@ -952,6 +952,10 @@ body.rpopen{overflow:hidden}
 .rwnumw{display:flex;align-items:center;gap:8px}.rwnum{width:96px;text-align:center;font-size:17px;font-weight:700}
 .rwscale{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft,#f5f8f6)}.rwscp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 
+.tesum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tesum div{background:var(--soft,#f3f7f4);border-radius:12px;padding:10px;text-align:center}.tesum b{display:block;font-size:24px}.tesum span{font-size:12.5px;color:var(--muted)}
+.teopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.teopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}.teopt input{margin-top:4px}.teopt span{display:flex;flex-direction:column;gap:2px}.teopt small{color:var(--muted);font-size:13px}
+.tecard .panel-h{gap:10px;flex-wrap:wrap}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -1088,7 +1092,8 @@ function stats(group,from,to){const r={};
 const rateOf=x=>{if(!x)return null;const d=x.n-x.e;return d>0?Math.round((x.p+x.l)/d*100):null};
 function rateEl(v,label=''){if(v==null)return `<div class="rate none"><div class="bar"><i style="width:0"></i></div><span>—</span></div>`;
   const cls=v>=90?'':v>=75?'mid':'low';return `<div class="rate ${cls}" title="${esc(label)}نسبة الحضور"><div class="bar"><i style="width:${v}%"></i></div><span>${v}%</span></div>`}
-const last30=()=>[addDays(today(),-29),today()];
+const termStart=()=>{try{const t=today(),r=termRange(ayOf(t),curTerm());return r&&r[0]<=t?r[0]:''}catch(_){return''}};
+const last30=()=>{const t=today(),a=addDays(t,-29);let f=a;try{const r=termRange(ayOf(t),curTerm());if(r&&r[0]>a&&r[0]<=t)f=r[0]}catch(_){}return[f,t]};
 const attKey=(g,d,a)=>`${g}_${d}${a?'_'+a:''}`;
 
 /* ---------- views ---------- */
@@ -3281,10 +3286,10 @@ heroHtml=function(t){return _heroHtml(t).replace(`<div class="hero-k">${esc(fFul
 function ringHtml(v,cls){const C=2*Math.PI*38,off=v==null?C:C*(1-v/100);return `<div class="ring ${cls||''}"><svg viewBox="0 0 92 92"><circle class="tr" cx="46" cy="46" r="38"/><circle class="fg" cx="46" cy="46" r="38" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b class="num">${v==null?'—':v+'%'}</b></div>`}
 const rCls=v=>v==null?'':v>=85?'ok':v>=70?'warn':'bad';
 function lastActAtt(){const t=today(),stu=new Set(stuList().map(s=>s.id));
-  const docs=Object.values(S.attendance).filter(d=>d.group==='students'&&d.activityId&&S.activities[d.activityId]&&d.date<=t&&inSec(S.activities[d.activityId])).sort((a,b)=>b.date.localeCompare(a.date));
+  const docs=Object.values(S.attendance).filter(d=>d.group==='students'&&d.activityId&&S.activities[d.activityId]&&d.date<=t&&d.date>=termStart()&&inSec(S.activities[d.activityId])).sort((a,b)=>b.date.localeCompare(a.date));
   for(const d of docs){let p=0,n=0,a=0;Object.entries(d.records||{}).forEach(([id,s])=>{if(!stu.has(id))return;if(s==='e')return;n++;if(s==='p'||s==='l')p++;if(s==='a')a++});if(n)return{a:S.activities[d.activityId],d,v:Math.round(p/n*100),p,n,ab:a}}return null}
 function weekRates(){const t=today(),ids=new Set(stuList().map(s=>s.id)),out=[];
-  for(let w=5;w>=0;w--){const f=addDays(weekStart(t),-7*w),to=addDays(f,6),st=stats('students',f,to);let p=0,d=0;Object.entries(st).forEach(([id,x])=>{if(!ids.has(id))return;p+=x.p+x.l;d+=x.n-x.e});out.push({f,v:d?Math.round(p/d*100):null,cur:w===0})}return out}
+  for(let w=5;w>=0;w--){const f=addDays(weekStart(t),-7*w),to=addDays(f,6);if(to<termStart())continue;const st=stats('students',f>termStart()?f:termStart(),to);let p=0,d=0;Object.entries(st).forEach(([id,x])=>{if(!ids.has(id))return;p+=x.p+x.l;d+=x.n-x.e});out.push({f,v:d?Math.round(p/d*100):null,cur:w===0})}return out}
 function insightsHtml(){const la=lastActAtt(),wk=weekRates(),cards=[];
   cards.push(`<div class="ins"><h4>حضور آخر نشاط</h4>${la?`<div class="row">${ringHtml(la.v,rCls(la.v))}<div class="meta"><strong>${esc(la.a.name)}</strong><span>${esc(fDay(la.d.date))} ${esc(fDate(la.d.date))}</span><span>حضر <b class="num">${la.p}</b> من <b class="num">${la.n}</b>${la.ab?` · غاب <b class="num">${la.ab}</b>`:''}</span></div></div>`:'<div class="label">لا يوجد حضور مسجّل لنشاط بعد.</div>'}</div>`);
   if(wk.some(x=>x.v!=null))cards.push(`<div class="ins"><h4>حضور الطلاب أسبوعيًا</h4><div class="wkbars">${wk.map(x=>`<div class="wb ${x.cur?'cur':''} ${x.v==null?'none':''}" title="${x.v==null?'لا سجلات':x.v+'%'}"><em class="num">${x.v==null?'':x.v+'%'}</em><i style="height:${x.v==null?4:Math.max(6,x.v*0.62)}px"></i><span class="num">${x.cur?'هذا الأسبوع':esc(fDate(x.f))}</span></div>`).join('')}</div></div>`);
@@ -3621,9 +3626,9 @@ Object.assign(Act,{
 /* ---- 4) honor board ---- */
 const monAr=m=>MONTHS_AR[+m.slice(5,7)-1];
 function honorData(){const t=today();let m=t.slice(0,7);const has=mm=>Object.values(S.attendance).some(d=>d.date&&d.date.startsWith(mm));if(!has(m)){const p=addDays(m+'-01',-1).slice(0,7);if(has(p))m=p}
-  const tally=(g,ids)=>{const r={};Object.values(S.attendance).filter(d=>d.group===g&&d.date&&d.date.startsWith(m)&&(!d.activityId||!S.activities[d.activityId]||inSec(S.activities[d.activityId]))).forEach(d=>Object.entries(d.records||{}).forEach(([id,s])=>{if(!ids.has(id))return;const x=r[id]||(r[id]={p:0,n:0});if(s!=='e')x.n++;if(s==='p'||s==='l')x.p++}));return r};
+  const TS=termStart(),tally=(g,ids)=>{const r={};Object.values(S.attendance).filter(d=>d.group===g&&d.date&&d.date.startsWith(m)&&d.date>=TS&&(!d.activityId||!S.activities[d.activityId]||inSec(S.activities[d.activityId]))).forEach(d=>Object.entries(d.records||{}).forEach(([id,s])=>{if(!ids.has(id))return;const x=r[id]||(r[id]={p:0,n:0});if(s!=='e')x.n++;if(s==='p'||s==='l')x.p++}));return r};
   const stu=stuList(),stf=staffList().filter(s=>permOf(s)!=='head'),ts=tally('students',new Set(stu.map(s=>s.id))),tf=tally('staff',new Set(stf.map(s=>s.id)));
-  const sup=id=>actList().filter(a=>a.supervisor===id&&a.date.startsWith(m)&&a.status!=='cancel').length;
+  const sup=id=>actList().filter(a=>a.supervisor===id&&a.date.startsWith(m)&&a.date>=TS&&a.status!=='cancel').length;
   const top=(list,tl,extra)=>list.map(s=>({s,p:(tl[s.id]||{}).p||0,n:(tl[s.id]||{}).n||0,x:extra?extra(s.id):0})).filter(r=>r.p>0).sort((a,b)=>b.p-a.p||b.x-a.x||(b.p/(b.n||1))-(a.p/(a.n||1))||byName(a.s,b.s)).slice(0,3);
   return{m,stu:top(stu,ts),stf:top(stf,tf,sup),sup}}
 function honorHtml(){const D=honorData();if(!D.stu.length&&!D.stf.length)return '';
@@ -5802,6 +5807,45 @@ async function rpPatApply(el){const Z=rpDz(),k=Z.pat||'lines',st=RP_PST[Math.max
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('rwnum')||!M||M.col!=='rw')return;
   const mx=rwMax(),n=Math.round(+String(t.value).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));if(!(n>=1&&n<=mx)){toast('اكتب رقم من 1 إلى '+mx);t.value='';return}
   const f=Act[t.dataset.rwa],v=t.dataset.rwv+':'+n;if(f)setTimeout(()=>{if(M&&M.col==='rw')f(v)},0)});
+
+
+/* ===== إنهاء الفصل والانتقال للفصل التالي ===== */
+const TE_NEXT={term1:'term2',term2:'summer',spring:'summer',summer:'term1'};
+const teCan=()=>ME().role==='head';
+function teInfo(){const t=today(),y=ayOf(t),cur=curTerm(),nx=TE_NEXT[cur]||'term2',ny=nx==='term1'?y+1:y,[f]=termRange(y,cur);
+  const acts=Object.values(S.activities).filter(a=>a.date&&a.status!=='cancel'&&ayOf(a.date)===y&&termOf(a)===cur&&a.date<=t).length;
+  const reg=regKey(y,cur),stu=stuAll().filter(s=>enrollOf(s).includes(reg)).length;return{t,y,cur,nx,ny,f,acts,reg,stu,nreg:regKey(ny,nx)}}
+let TE=null;
+function teOpen(){if(!teCan())return toast('إنهاء الفصل لرئيس العمل الطلابي');const I=teInfo();TE={...I,start:I.t,keep:'new'};teDraw()}
+function teDraw(){const I=TE,opt=(v,t,d)=>`<label class="teopt ${TE.keep===v?'on':''}"><input type="radio" name="teKeep" value="${v}" ${TE.keep===v?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`;
+  M={col:'termend'};$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="إنهاء الفصل"><div class="dialog-h"><div><h3>🏁 إنهاء ${TERMS[I.cur]} والانتقال إلى ${TERMS[I.nx]}</h3><div class="label">العام الدراسي ${ayLbl(I.y)}</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+  <div class="dialog-b">
+   <div class="full tesum"><div><b class="num">${I.acts}</b><span>نشاط منفّذ</span></div><div><b class="num">${I.stu}</b><span>طالب مسجّل</span></div><div><b class="num">${staffAll().length}</b><span>عامل (ما يتغيّرون)</span></div></div>
+   <div class="full banner" style="line-height:1.9">كل معلومات ${TERMS[I.cur]} <b>تنحفظ كأرشيف وما ينمسح شي</b>: الأنشطة، الحضور، المالية، المكافآت، والتقارير. ترجع لها أي وقت من «التقارير» أو «الإحصائيات» أو «تقرير القطاعات بالشرائح» باختيار ${TERMS[I.cur]}.<br>بعد الإنهاء الرئيسية تبدأ من الصفر لين تنضاف معلومات ${TERMS[I.nx]}.</div>
+   <label class="field full"><span class="label">بداية ${TERMS[I.nx]}</span><input class="input" type="date" id="teStart" value="${esc(TE.start)}" min="${esc(addDays(I.f,1))}"></label>
+   <div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">الطلاب في ${TERMS[I.nx]}</div>
+    ${opt('new','قائمة جديدة فاضية','الطلاب يتسجّلون من جديد (أو تستوردهم من Excel). طلاب الفصل الأول يبقون في أرشيفه.')}
+    ${opt('copy',`انقل طلاب ${TERMS[I.cur]} (${I.stu})`,'كلهم يتسجّلون في الفصل الجديد، وبعدها تشيل اللي ما كمّل من قائمة التسجيل.')}</div>
+   <div class="full" id="teProg"></div>
+  </div>
+  <div class="dialog-f"><span></span><div class="grow"><button type="button" class="btn" data-a="close">إلغاء</button><button type="button" class="btn primary" data-a="teGo">إنهاء ${TERMS[I.cur]}</button></div></div></div></div>`;$('#modal').hidden=false}
+document.addEventListener('change',e=>{const t=e.target;if(!TE||!M||M.col!=='termend')return;if(t.name==='teKeep'){TE.keep=t.value;teDraw()}else if(t.id==='teStart')TE.start=t.value});
+async function teGo(b){const I=TE;if(!I)return;const st=($('#teStart')||{}).value||I.start;if(!st||st<=I.f)return toast('اختر تاريخ بداية صحيح');
+  if(!confirm(`متأكد؟ ${TERMS[I.nx]} بيبدأ من ${fDate(st)}، والرئيسية بتبدأ من الصفر.`))return;if(b)b.disabled=true;
+  const cur=S.settings.main||{},all=JSON.parse(JSON.stringify(cur.termDates||{})),end=addDays(st,-1);
+  const c0=(all[I.y]||{})[I.cur],cr=termRange0(I.y,I.cur);all[I.y]={...(all[I.y]||{}),[I.cur]:{f:c0?.f||cr[0],t:end}};
+  const n0=(all[I.ny]||{})[I.nx],nr=termRange0(I.ny,I.nx);all[I.ny]={...(all[I.ny]||{}),[I.nx]:{f:st,t:n0?.t&&n0.t>st?n0.t:(nr[1]>st?nr[1]:addDays(st,120))}};
+  const body={...cur,termDates:all,termEnded:{...(cur.termEnded||{}),[I.reg]:new Date().toISOString()},updatedAt:new Date().toISOString()};
+  if(!(await put('settings','main',body))){if(b)b.disabled=false;return}S.settings={...S.settings,main:body};
+  if(TE.keep==='copy'){const L=stuAll().filter(s=>enrollOf(s).includes(I.reg)&&!enrollOf(s).includes(I.nreg)),pr=$('#teProg');let n=0;
+    for(const s0 of L){const{id,...doc}=s0,nd={...doc,enroll:[...new Set([...enrollOf(s0),I.nreg])].sort(regSort),updatedAt:new Date().toISOString()};if(await put('students',id,nd))S.students={...S.students,[id]:nd};n++;if(pr)pr.innerHTML=`<div class="label">نقل الطلاب… ${n}/${L.length}</div>`}}
+  UI.reg=curReg();UI.actY=ayOf(today());UI.actView=curTerm();for(const k of ['st','rw','fin'])if(UI[k]&&'t' in UI[k])UI[k].t=curTerm();
+  TE=null;closeModal();UI.tab='home';render();toast(`بدأ ${TERMS[I.nx]} ✓ — معلومات ${TERMS[I.cur]} محفوظة في الأرشيف`)}
+Object.assign(Act,{teOpen:()=>teOpen(),teGo:(v,b)=>teGo(b)});
+/* بطاقة في الإعدادات + زر في «تواريخ الفصول» */
+function teCard(){if(!teCan())return'';const I=teInfo();return `<div class="panel tecard"><div class="panel-h"><div><h3>🏁 الفصل الدراسي</h3><span class="label">الحالي: <b>${TERMS[I.cur]}</b> ${ayLbl(I.y)} · من ${esc(fDate(I.f))}</span></div><button class="btn primary" data-a="teOpen">إنهاء ${TERMS[I.cur]} وبدء ${TERMS[I.nx]}</button></div><div class="label" style="padding:0 16px 14px">لما يخلص الفصل اضغطه: معلومات الفصل تنحفظ كأرشيف، والرئيسية تبدأ من الصفر للفصل الجديد. العاملون ما يتغيّرون.</div></div>`}
+{const _va=VIEWS.admin;if(_va)VIEWS.admin=function(){const h=_va.apply(this,arguments),c=teCard();if(!c)return h;const i=h.indexOf('<h3 class="adh"');return i<0?h.replace(/<\/section>$/,c+'</section>'):h.slice(0,i)+c+h.slice(i)}}
+{const _td=tdDraw;tdDraw=function(){_td.apply(this,arguments);if(!teCan())return;const f=document.querySelector('#modal .dialog-f');if(f&&!f.querySelector('[data-a="teOpen"]'))f.insertAdjacentHTML('afterbegin','<button type="button" class="btn" data-a="teOpen">🏁 إنهاء الفصل الحالي</button>')}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
