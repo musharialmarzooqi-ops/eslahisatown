@@ -954,7 +954,9 @@ body.rpopen{overflow:hidden}
 
 .tesum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tesum div{background:var(--soft,#f3f7f4);border-radius:12px;padding:10px;text-align:center}.tesum b{display:block;font-size:24px}.tesum span{font-size:12.5px;color:var(--muted)}
 .teopt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.teopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}.teopt input{margin-top:4px}.teopt span{display:flex;flex-direction:column;gap:2px}.teopt small{color:var(--muted);font-size:13px}
-.tecard .panel-h{gap:10px;flex-wrap:wrap}
+.tecard .panel-h{gap:10px;flex-wrap:wrap}.tebtns{display:flex;gap:8px;flex-wrap:wrap}
+
+.spreg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:14px}.spreg span{display:flex;gap:6px;flex-wrap:wrap}.spreg i{font-style:normal;font-size:12.5px;padding:3px 9px;border-radius:99px;background:var(--card,#fff);border:1px solid var(--line)}.spreg i.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 </style>
 
@@ -5835,10 +5837,11 @@ async function teGo(b){const I=TE;if(!I)return;const st=($('#teStart')||{}).valu
   const cur=S.settings.main||{},all=JSON.parse(JSON.stringify(cur.termDates||{})),end=addDays(st,-1);
   const c0=(all[I.y]||{})[I.cur],cr=termRange0(I.y,I.cur);all[I.y]={...(all[I.y]||{}),[I.cur]:{f:c0?.f||cr[0],t:end}};
   const n0=(all[I.ny]||{})[I.nx],nr=termRange0(I.ny,I.nx);all[I.ny]={...(all[I.ny]||{}),[I.nx]:{f:st,t:n0?.t&&n0.t>st?n0.t:(nr[1]>st?nr[1]:addDays(st,120))}};
-  const body={...cur,termDates:all,termEnded:{...(cur.termEnded||{}),[I.reg]:new Date().toISOString()},updatedAt:new Date().toISOString()};
+  const body={...cur,termDates:all,termEnded:{...(cur.termEnded||{}),[I.reg]:new Date().toISOString()},termUndo:{reg:I.reg,nreg:I.nreg,cur:I.cur,nx:I.nx,y:I.y,ny:I.ny,dates:JSON.stringify(cur.termDates||{}),copied:[],at:new Date().toISOString()},updatedAt:new Date().toISOString()};
   if(!(await put('settings','main',body))){if(b)b.disabled=false;return}S.settings={...S.settings,main:body};
   if(TE.keep==='copy'){const L=stuAll().filter(s=>enrollOf(s).includes(I.reg)&&!enrollOf(s).includes(I.nreg)),pr=$('#teProg');let n=0;
-    for(const s0 of L){const{id,...doc}=s0,nd={...doc,enroll:[...new Set([...enrollOf(s0),I.nreg])].sort(regSort),updatedAt:new Date().toISOString()};if(await put('students',id,nd))S.students={...S.students,[id]:nd};n++;if(pr)pr.innerHTML=`<div class="label">نقل الطلاب… ${n}/${L.length}</div>`}}
+    for(const s0 of L){const{id,...doc}=s0,nd={...doc,enroll:[...new Set([...enrollOf(s0),I.nreg])].sort(regSort),updatedAt:new Date().toISOString()};if(await put('students',id,nd)){S.students={...S.students,[id]:nd};body.termUndo.copied.push(id)}n++;if(pr)pr.innerHTML=`<div class="label">نقل الطلاب… ${n}/${L.length}</div>`}}
+  if(body.termUndo.copied.length){const b2={...body,termUndo:{...body.termUndo,copied:body.termUndo.copied}};if(await put('settings','main',b2))S.settings={...S.settings,main:b2}}
   UI.reg=curReg();UI.actY=ayOf(today());UI.actView=curTerm();for(const k of ['st','rw','fin'])if(UI[k]&&'t' in UI[k])UI[k].t=curTerm();
   TE=null;closeModal();UI.tab='home';render();toast(`بدأ ${TERMS[I.nx]} ✓ — معلومات ${TERMS[I.cur]} محفوظة في الأرشيف`)}
 Object.assign(Act,{teOpen:()=>teOpen(),teGo:(v,b)=>teGo(b)});
@@ -5846,6 +5849,39 @@ Object.assign(Act,{teOpen:()=>teOpen(),teGo:(v,b)=>teGo(b)});
 function teCard(){if(!teCan())return'';const I=teInfo();return `<div class="panel tecard"><div class="panel-h"><div><h3>🏁 الفصل الدراسي</h3><span class="label">الحالي: <b>${TERMS[I.cur]}</b> ${ayLbl(I.y)} · من ${esc(fDate(I.f))}</span></div><button class="btn primary" data-a="teOpen">إنهاء ${TERMS[I.cur]} وبدء ${TERMS[I.nx]}</button></div><div class="label" style="padding:0 16px 14px">لما يخلص الفصل اضغطه: معلومات الفصل تنحفظ كأرشيف، والرئيسية تبدأ من الصفر للفصل الجديد. العاملون ما يتغيّرون.</div></div>`}
 {const _va=VIEWS.admin;if(_va)VIEWS.admin=function(){const h=_va.apply(this,arguments),c=teCard();if(!c)return h;const i=h.indexOf('<h3 class="adh"');return i<0?h.replace(/<\/section>$/,c+'</section>'):h.slice(0,i)+c+h.slice(i)}}
 {const _td=tdDraw;tdDraw=function(){_td.apply(this,arguments);if(!teCan())return;const f=document.querySelector('#modal .dialog-f');if(f&&!f.querySelector('[data-a="teOpen"]'))f.insertAdjacentHTML('afterbegin','<button type="button" class="btn" data-a="teOpen">🏁 إنهاء الفصل الحالي</button>')}}
+
+
+/* ===== التراجع عن إنهاء الفصل ===== */
+function tuInfo(){const m=S.settings.main||{},U=m.termUndo,E=m.termEnded||{};
+  if(U&&U.reg)return{...U,dates:(()=>{try{return JSON.parse(U.dates||'{}')}catch(_){return null}})(),exact:true};
+  /* إنهاء قديم بدون نسخة احتياطية: نرجّع الفصلين على التواريخ التلقائية */
+  const k=Object.keys(E).sort((a,b)=>String(E[b]).localeCompare(String(E[a])))[0];if(!k)return null;const[y,t]=k.split('-'),nx=TE_NEXT[t]||'term2',ny=nx==='term1'?+y+1:+y;
+  return{reg:k,nreg:regKey(ny,nx),cur:t,nx,y:+y,ny,at:E[k],dates:null,copied:null,exact:false}}
+function tuCopied(U){if(Array.isArray(U.copied))return U.copied.filter(id=>S.students[id]);
+  const at=Date.parse(U.at||'');if(!at)return[];return stuAll().filter(s=>{const e=enrollOf(s);return e.includes(U.reg)&&e.includes(U.nreg)&&Math.abs(Date.parse(s.updatedAt||'')-at)<10*60e3}).map(s=>s.id)}
+let TU=null;
+function tuOpen(){if(!teCan())return;const U=tuInfo();if(!U)return toast('ما في فصل منتهي تقدر ترجعه');const cp=tuCopied(U),inN=stuAll().filter(s=>enrollOf(s).includes(U.nreg)).length;TU={U,cp,drop:cp.length>0};
+  M={col:'termundo'};$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="رجوع للفصل"><div class="dialog-h"><div><h3>↩️ رجوع إلى ${TERMS[U.cur]}</h3><div class="label">تراجع عن إنهاء ${TERMS[U.cur]} ${ayLbl(U.y)}</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+  <div class="dialog-b"><div class="full banner" style="line-height:1.9">الموقع بيرجع على ${TERMS[U.cur]} مثل ما كان قبل الإنهاء، والرئيسية ترجع تعرض معلوماته. <b>ما ينمسح أي نشاط أو حضور أو طالب.</b></div>
+   ${cp.length?`<label class="chk full"><input type="checkbox" id="tuDrop" checked> شيل تسجيل ${TERMS[U.nx]} من الـ${cp.length} طالب اللي انتقلوا تلقائيًا (يبقون في ${TERMS[U.cur]} وسجلّهم ما يتأثر)</label>`:''}
+   ${inN>cp.length?`<div class="full label">${inN-cp.length} طالب مسجّلين في ${TERMS[U.nx]} بأنفسهم أو بالاستيراد: يبقون مثل ما هم.</div>`:''}
+   ${U.exact?'':`<div class="full label">تواريخ ${TERMS[U.cur]} و${TERMS[U.nx]} ترجع تلقائية. إذا كنت محدّد لهم تواريخ خاصة قبل، عدّلها من «تواريخ الفصول».</div>`}</div>
+  <div class="dialog-f"><span></span><div class="grow"><button type="button" class="btn" data-a="close">إلغاء</button><button type="button" class="btn primary" data-a="tuGo">رجّع ${TERMS[U.cur]}</button></div></div></div></div>`;$('#modal').hidden=false}
+async function tuGo(b){if(!TU)return;const{U,cp}=TU,drop=!!($('#tuDrop')||{}).checked;if(b)b.disabled=true;
+  const cur=S.settings.main||{};let dates;if(U.dates)dates=U.dates;else{dates=JSON.parse(JSON.stringify(cur.termDates||{}));for(const[y,k] of [[U.y,U.cur],[U.ny,U.nx]]){if(dates[y]){delete dates[y][k];if(!Object.keys(dates[y]).length)delete dates[y]}}}
+  const te={...(cur.termEnded||{})};delete te[U.reg];const{termUndo:_u,...rest}=cur;const body={...rest,termDates:dates,termEnded:te,updatedAt:new Date().toISOString()};
+  if(!(await put('settings','main',body))){if(b)b.disabled=false;return}S.settings={...S.settings,main:body};
+  if(drop)for(const id of cp){const s0=S.students[id];if(!s0)continue;const rest2=enrollOf({...s0}).filter(k=>k!==U.nreg);if(!rest2.length)continue;const nd={...s0,enroll:rest2,updatedAt:new Date().toISOString()};if(await put('students',id,nd))S.students={...S.students,[id]:nd}}
+  UI.reg=curReg();UI.actY=ayOf(today());UI.actView=curTerm();for(const k of ['st','rw','fin'])if(UI[k]&&'t' in UI[k])UI[k].t=curTerm();
+  TU=null;closeModal();UI.tab='home';render();toast(`رجعنا إلى ${TERMS[U.cur]} ✓`)}
+Object.assign(Act,{tuOpen:()=>tuOpen(),tuGo:(v,b)=>tuGo(b)});
+{const _tc=teCard;teCard=function(){const h=_tc.apply(this,arguments);if(!h)return h;const U=tuInfo();if(!U||U.nreg!==curReg())return h;
+  return h.replace('</div></div>','</div></div>').replace(/<button class="btn primary" data-a="teOpen">/,`<span class="tebtns"><button class="btn" data-a="tuOpen">↩️ رجوع إلى ${TERMS[U.cur]}</button><button class="btn primary" data-a="teOpen">`).replace(/(data-a="teOpen">[^<]*<\/button>)/,'$1</span>')}}
+
+
+/* سجل تسجيل الطالب في ملفه: كل الفصول اللي سجّل فيها */
+{const _sp=stuProfile;stuProfile=function(id){const r=_sp.apply(this,arguments);try{const s0=S.students[id],b=document.querySelector('#modal .sphead');if(s0&&b&&!document.querySelector('#modal .spreg')){const e=enrollOf(s0).slice().sort(regSort),n=e.length;
+  b.insertAdjacentHTML('afterend',`<div class="spreg"><b>${n>1?`⭐ سجّل ${toAr(n)} ${n===2?'فصلين':n<=10?'فصول':'فصلًا'}`:'أول تسجيل له'}</b><span>${e.map(k=>`<i class="${k===curReg()?'on':''}">${esc(regShort(k))}</i>`).join('')}</span></div>`)}}catch(_){}return r}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
