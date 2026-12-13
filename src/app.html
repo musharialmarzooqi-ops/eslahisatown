@@ -949,6 +949,9 @@ body.rpopen{overflow:hidden}
 .finhero .fhb{flex:none;background:#fff;color:#0b5d3b;font-weight:800;padding:11px 18px;border-radius:12px;font-size:15px;position:relative;z-index:1}
 @media(max-width:600px){.finhero{flex-wrap:wrap}.finhero .fhb{width:100%;text-align:center}}
 
+.rwnumw{display:flex;align-items:center;gap:8px}.rwnum{width:96px;text-align:center;font-size:17px;font-weight:700}
+.rwscale{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft,#f5f8f6)}.rwscp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -2886,12 +2889,13 @@ const RW_UNIT={term:'للفصل',act:'لكل نشاط',trip:'لكل رحلة'};
 COLS.push('rewards');S.rewards={};
 CAPS.lead.push('rewards');CAPS.head.push('rewards','rewardsTable');
 TABS.push(['rewards','المكافآت']);TAB_NEED.rewards='rewards';
-Object.assign(NEED,{rwOpen:'rewards',rwSave:'rewards',rwRole:'rewards',rwSc:'rewards',rwExToggle:'rewards',rwExAdd:'rewards',rwExDel:'rewards',rwScA:'rewards',rwMode:'rewards',rwClear:'rewards',exportRw:'rewards',rwTable:'rewardsTable',rwtSave:'rewardsTable',rwtAdd:'rewardsTable',rwtDel:'rewardsTable',rwtReset:'rewardsTable',tkRw:'rewards'});
+Object.assign(NEED,{rwtMax:'rewardsTable',rwOpen:'rewards',rwSave:'rewards',rwRole:'rewards',rwSc:'rewards',rwExToggle:'rewards',rwExAdd:'rewards',rwExDel:'rewards',rwScA:'rewards',rwMode:'rewards',rwClear:'rewards',exportRw:'rewards',rwTable:'rewardsTable',rwtSave:'rewardsTable',rwtAdd:'rewardsTable',rwtDel:'rewardsTable',rwtReset:'rewardsTable',tkRw:'rewards'});
 UI.rw={y:null,t:guessTerm(today())};
 const rw3=n=>Math.round(n*1000)/1000;
 const rwRoles=()=>{const r=S.settings.rewards&&S.settings.rewards.roles;return(Array.isArray(r)&&r.length?r:RW_DEF).map(x=>({...x,unit:RW_UNIT[x.unit]?x.unit:'act'}))};
 const rwActRoles=()=>rwRoles().filter(r=>r.unit!=='term');
 const rwKey=(y,t,sid)=>`${y}-${t}-${sid}`;
+const rwMax=()=>{const m=+(S.settings.rewards&&S.settings.rewards.max);return m>=2&&m<=100?Math.round(m):10};
 const rwSc1=n=>n==null?'—':(Math.round(n*10)/10).toLocaleString('en-US');
 const rwIsLead=s=>{const p=permOf(s||{});return p==='lead'||p==='head'};
 /* roles inside one activity: saved a.rw, or suggested from supervisor + tasks */
@@ -2899,9 +2903,9 @@ function rwActMap(a){const m={},ok=sid=>sid&&S.staff[sid]&&!rwIsLead(S.staff[sid
 function rwStaffAtt(date,sid){const st=Object.values(S.attendance).filter(r=>r.group==='staff'&&r.date===date).map(r=>(r.records||{})[sid]).filter(Boolean);
   return!st.length?'':st.some(v=>v==='p'||v==='l')?'p':'a'}
 const rwTermActs=(y,t)=>Object.entries(S.activities).map(([id,v])=>({id,...v})).filter(a=>a.date&&a.status!=='cancel'&&ayOf(a.date)===y&&termOf(a)===t).sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')));
-function rwCalc(doc,s,y,t){const R=rwRoles(),byId=Object.fromEntries(R.map(r=>[r.id,r])),scores=(doc&&doc.scores)||{},lead=rwIsLead(s),mode=(doc&&doc.mode)==='act'?'act':'term',aS=(doc&&doc.actScores)||{};
-  const avgOf=r=>{const c=r.c||[],sc=scores[r.id]||[];if(!c.length)return 10;return c.every((_,i)=>+sc[i]>=1)?c.reduce((a,_,i)=>a+(+sc[i]),0)/c.length:null};
-  const avgAct=(aid,r)=>{const c=r.c||[],sc=(aS[aid]||{})[r.id]||[];if(!c.length)return 10;return c.every((_,i)=>+sc[i]>=1)?c.reduce((a,_,i)=>a+(+sc[i]),0)/c.length:null};
+function rwCalc(doc,s,y,t){const MX=rwMax(),DS=(doc&&+doc.scale)||10,NR=MX/DS,R=rwRoles(),byId=Object.fromEntries(R.map(r=>[r.id,r])),scores=(doc&&doc.scores)||{},lead=rwIsLead(s),mode=(doc&&doc.mode)==='act'?'act':'term',aS=(doc&&doc.actScores)||{};
+  const avgOf=r=>{const c=r.c||[],sc=scores[r.id]||[];if(!c.length)return MX;return c.every((_,i)=>+sc[i]>=1)?c.reduce((a,_,i)=>a+(+sc[i]),0)/c.length*NR:null};
+  const avgAct=(aid,r)=>{const c=r.c||[],sc=(aS[aid]||{})[r.id]||[];if(!c.length)return MX;return c.every((_,i)=>+sc[i]>=1)?c.reduce((a,_,i)=>a+(+sc[i]),0)/c.length*NR:null};
   const acts=[];if(!lead)rwTermActs(y,t).forEach(a=>{const am=rwActMap(a),rl=Object.entries(am.map).filter(([rid,l])=>byId[rid]&&byId[rid].unit!=='term'&&(l||[]).includes(s.id)).map(([rid])=>rid);const at=rwStaffAtt(a.date,s.id);let fromAtt=false;
     if(!rl.length){const dflt=byId.helper&&byId.helper.unit!=='term'?'helper':(R.find(r=>r.g==='main'&&r.unit==='act')||{}).id;if(at==='p'&&dflt&&(!SECS[a.section]||!s.section||a.section===s.section)){rl.push(dflt);fromAtt=true}else return}
     const paid=at!=='a';acts.push({a,att:at,paid,fromAtt,up:a.date>today(),auto:am.auto,roles:rl.map(rid=>{const r=byId[rid],trips=r.unit==='trip'?(+am.trips[s.id]||0):1,base=(+r.amt||0)*trips;return{r,trips,base,avg:mode==='act'?avgAct(a.id,r):avgOf(r)}})})});
@@ -2911,8 +2915,8 @@ function rwCalc(doc,s,y,t){const R=rwRoles(),byId=Object.fromEntries(R.map(r=>[r
   acts.sort((p,q)=>(p.a.date+(p.a.start||'')).localeCompare(q.a.date+(q.a.start||'')));
   const termRoles=((doc&&doc.termRoles)||(lead?['proj']:[])).filter(id=>byId[id]&&byId[id].unit==='term');
   const used=(mode==='act'?[...new Set(termRoles)]:[...new Set([...acts.flatMap(x=>x.roles.map(z=>z.r.id)),...termRoles])]).map(id=>byId[id]);
-  let total=0,max=0,pending=0;acts.forEach(x=>{x.val=0;x.roles.forEach(z=>{max+=z.base;if(x.paid&&z.avg!=null)x.val+=z.base*z.avg/10});x.val=rw3(x.val);total+=x.val});
-  const terms=termRoles.map(id=>{const r=byId[id],avg=avgOf(r),val=avg==null?0:rw3((+r.amt||0)*avg/10);max+=+r.amt||0;total+=val;return{r,avg,val}});
+  let total=0,max=0,pending=0;acts.forEach(x=>{x.val=0;x.roles.forEach(z=>{max+=z.base;if(x.paid&&z.avg!=null)x.val+=z.base*z.avg/MX});x.val=rw3(x.val);total+=x.val});
+  const terms=termRoles.map(id=>{const r=byId[id],avg=avgOf(r),val=avg==null?0:rw3((+r.amt||0)*avg/MX);max+=+r.amt||0;total+=val;return{r,avg,val}});
   used.forEach(r=>{if(avgOf(r)==null)pending++});const sc=used.filter(r=>(r.c||[]).length).map(avgOf).filter(v=>v!=null);
   if(mode==='act')acts.forEach(x=>x.roles.forEach(z=>{if(!(z.r.c||[]).length)return;if(z.avg==null){if(!x.up)pending++}else sc.push(z.avg)}));
   return{acts,terms,termRoles,used,total:rw3(total),max:rw3(max),pending,mode,avgAct,avg:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null,avgOf,
@@ -2935,7 +2939,7 @@ function vRewards(){const m=ME(),y=UI.rw.y??ayOf(today()),t=UI.rw.t,ys=rwYears()
   <div class="kpis">
     <div class="kpi"><span class="label">مكافآت الفصل</span><b class="num">${fmtN(tot)}</b><small>${CUR()}</small></div>
     <div class="kpi"><span class="label">اكتمل تقييمهم</span><b class="num">${done}/${withR.length}</b><small>${withR.length-done?`باقي ${withR.length-done}`:'اكتمل التقييم'}</small></div>
-    <div class="kpi"><span class="label">متوسط التقييم</span><b class="num">${avs.length?rwSc1(avs.reduce((a,b)=>a+b,0)/avs.length):'—'}</b><small>من 10</small></div>
+    <div class="kpi"><span class="label">متوسط التقييم</span><b class="num">${avs.length?rwSc1(avs.reduce((a,b)=>a+b,0)/avs.length):'—'}</b><small>من ${rwMax()}</small></div>
     <div class="kpi"><span class="label">أنشطة الفصل</span><b class="num">${rwTermActs(y,t).filter(inSec).length}</b><small>المنفّذة حتى اليوم: ${rwTermActs(y,t).filter(a=>inSec(a)&&a.date<=today()).length}</small></div>
   </div>
   <div class="banner" style="line-height:1.8">مسؤولو القطاعات (رؤساء المشاريع) مكافأتهم <b>للفصل</b>، وباقي العاملين مكافأتهم <b>لكل نشاط</b> حسب دورهم فيه، والمجموع هو مكافأة الفصل. كل عامل يسجّل حضوره في النشاط تنحسب له مكافأة «عامل مساعد»، ومشرف النشاط مكافأة «رئيس النشاط»، والغياب عن نشاط = صفر لذاك النشاط، والتقييم (من 10) يُطبَّق على المبلغ.</div>
@@ -2945,17 +2949,19 @@ function vRewards(){const m=ME(),y=UI.rw.y??ayOf(today()),t=UI.rw.t,ys=rwYears()
 const RWM={};
 function openRw(sid){if(!S.staff[sid])return;const s={id:sid,...S.staff[sid]},y=UI.rw.y??ayOf(today()),t=UI.rw.t,doc=S.rewards[rwKey(y,t,sid)];
   Object.assign(RWM,{sid,y,t,ro:!rwCanRate(s),termRoles:doc&&doc.termRoles?[...doc.termRoles]:(rwIsLead(s)?['proj']:[]),scores:JSON.parse(JSON.stringify((doc&&doc.scores)||{})),mode:(doc&&doc.mode)||'term',actScores:JSON.parse(JSON.stringify((doc&&doc.actScores)||{})),extras:JSON.parse(JSON.stringify((doc&&doc.extras)||[])),addOpen:false,note:(doc&&doc.note)||'',isNew:!doc});
+  {const ds=(doc&&+doc.scale)||10,mx=rwMax();if(ds!==mx){const cv=a=>(a||[]).map(v=>+v>=1?Math.min(mx,Math.max(1,Math.round(+v*mx/ds))):v);for(const k in RWM.scores)RWM.scores[k]=cv(RWM.scores[k]);for(const a in RWM.actScores)for(const k in RWM.actScores[a])RWM.actScores[a][k]=cv(RWM.actScores[a][k])}}
   M={col:'rw'};renderRw();$('#modal').hidden=false}
-function renderRw(){const s={id:RWM.sid,...S.staff[RWM.sid]},R=rwRoles(),c=rwCalc({termRoles:RWM.termRoles,scores:RWM.scores,mode:RWM.mode,actScores:RWM.actScores,extras:RWM.extras},s,RWM.y,RWM.t),isHead=ME().role==='head',ro0=RWM.ro,lead=rwIsLead(s);
+function renderRw(){const s={id:RWM.sid,...S.staff[RWM.sid]},R=rwRoles(),c=rwCalc({termRoles:RWM.termRoles,scores:RWM.scores,mode:RWM.mode,actScores:RWM.actScores,extras:RWM.extras,scale:rwMax()},s,RWM.y,RWM.t),isHead=ME().role==='head',ro0=RWM.ro,lead=rwIsLead(s);
   const keep=[...document.querySelectorAll('#modal .overlay,#modal .dialog-b')].map(e=>e.scrollTop);
   const termPick=R.filter(r=>r.unit==='term').map(r=>{const on=RWM.termRoles.includes(r.id),dis=ro0||(r.headOnly&&!isHead);return `<button type="button" class="${on?'on':''}" data-a="rwRole" data-v="${r.id}" ${dis?'disabled':''}>${on?'✓ ':''}${esc(r.n)} · <span class="num">${fmtN(r.amt)}</span></button>`}).join('');
   const attChip=x=>x.up&&!x.att?'<span class="chip">قادم</span>':x.att==='p'?'<span class="chip ok">حضر</span>':x.att==='a'?'<span class="chip bad">غاب = صفر</span>':'<span class="chip">بدون سجل حضور</span>';
   const actRow=x=>`<div class="item"><div class="main"><div class="name">${esc(x.a.name)} ${attChip(x)}</div><div class="sub"><span>${esc(fDay(x.a.date))} ${esc(fDate(x.a.date))}</span><span>${x.roles.map(z=>esc(z.r.n)+(z.r.unit==='trip'?` (${z.trips} رحلة)`:'')+(z.extra!=null?' ✚':'')).join('، ')}</span>${x.extraOnly?'<span>دور إضافي</span>':x.fromAtt?'<span>تلقائي من تسجيل الحضور</span>':'<span>مشرف النشاط</span>'}</div></div><div class="side rwside"><b class="num">${fmtM(x.val)}</b><small class="label num">من ${fmtN(x.roles.reduce((a,z)=>a+z.base,0))}</small></div></div>`;
-  const scRow=(cr,val,dv)=>`<div class="rwcrit"><div class="cl">${esc(cr)}</div><div class="scores" role="group" aria-label="${esc(cr)}">${Array.from({length:10},(_,n)=>n+1).map(n=>`<button type="button" class="${val===n?'on':''} ${val&&n<=val?'fill':''}" data-a="${dv[0]}" data-v="${dv[1]}:${n}" ${ro0?'disabled':''}>${n}</button>`).join('')}</div></div>`;
-  const actCards=x=>c.mode!=='act'?'':`<div class="rwactc">${x.att==='a'?'<div class="label">غاب عن هذا النشاط، فمكافأته فيه صفر.</div>':''}${x.roles.filter(z=>(z.r.c||[]).length).map(z=>{const sc=((RWM.actScores[x.a.id]||{})[z.r.id])||[];return `<div class="rwcard"><div class="rwres"><b>${esc(z.r.n)}</b><span>${x.up?'يُقيَّم بعد النشاط · ':''}التقييم: <b class="num">${z.avg==null?'—':rwSc1(z.avg)}</b>/10</span></div>${z.r.c.map((cr,i)=>scRow(cr,+sc[i]||0,['rwScA',`${x.a.id}:${z.r.id}:${i}`])).join('')}</div>`}).join('')}</div>`;
+  const MX=rwMax(),scPick=(val,a,v,cr)=>MX>10?`<div class="scores rwnumw"><input class="input num rwnum" type="number" inputmode="numeric" min="1" max="${MX}" step="1" value="${val||''}" placeholder="1–${MX}" data-rwa="${a}" data-rwv="${v}" aria-label="${esc(cr)}" ${ro0?'disabled':''}><span class="label">من ${MX}</span></div>`:`<div class="scores" role="group" aria-label="${esc(cr)}">${Array.from({length:MX},(_,n)=>n+1).map(n=>`<button type="button" class="${val===n?'on':''} ${val&&n<=val?'fill':''}" data-a="${a}" data-v="${v}:${n}" ${ro0?'disabled':''}>${n}</button>`).join('')}</div>`;
+  const scRow=(cr,val,dv)=>`<div class="rwcrit"><div class="cl">${esc(cr)}</div>${scPick(val,dv[0],dv[1],cr)}</div>`;
+  const actCards=x=>c.mode!=='act'?'':`<div class="rwactc">${x.att==='a'?'<div class="label">غاب عن هذا النشاط، فمكافأته فيه صفر.</div>':''}${x.roles.filter(z=>(z.r.c||[]).length).map(z=>{const sc=((RWM.actScores[x.a.id]||{})[z.r.id])||[];return `<div class="rwcard"><div class="rwres"><b>${esc(z.r.n)}</b><span>${x.up?'يُقيَّم بعد النشاط · ':''}التقييم: <b class="num">${z.avg==null?'—':rwSc1(z.avg)}</b>/${MX}</span></div>${z.r.c.map((cr,i)=>scRow(cr,+sc[i]||0,['rwScA',`${x.a.id}:${z.r.id}:${i}`])).join('')}</div>`}).join('')}</div>`;
   const crit=r=>{const sc=RWM.scores[r.id]||[],avg=c.avgOf(r);return `<div class="rwcard"><div class="rwres"><b>${esc(r.n)}</b><span class="num">${fmtN(r.amt)} ${RW_UNIT[r.unit]}</span></div>
-    ${(r.c||[]).map((cr,i)=>{const val=+sc[i]||0;return `<div class="rwcrit"><div class="cl">${esc(cr)}</div><div class="scores" role="group" aria-label="${esc(cr)}">${Array.from({length:10},(_,n)=>n+1).map(n=>`<button type="button" class="${val===n?'on':''} ${val&&n<=val?'fill':''}" data-a="rwSc" data-v="${r.id}:${i}:${n}" ${ro0?'disabled':''}>${n}</button>`).join('')}</div></div>`}).join('')||'<div class="label">بدون معايير: يُصرف المبلغ كاملًا عند الحضور.</div>'}
-    ${(r.c||[]).length?`<div class="rwres"><span>متوسط التقييم: <b class="num">${avg==null?'—':rwSc1(avg)}</b>/10</span></div>`:''}</div>`};
+    ${(r.c||[]).map((cr,i)=>{const val=+sc[i]||0;return `<div class="rwcrit"><div class="cl">${esc(cr)}</div>${scPick(val,'rwSc',`${r.id}:${i}`,cr)}</div>`}).join('')||'<div class="label">بدون معايير: يُصرف المبلغ كاملًا عند الحضور.</div>'}
+    ${(r.c||[]).length?`<div class="rwres"><span>متوسط التقييم: <b class="num">${avg==null?'—':rwSc1(avg)}</b>/${MX}</span></div>`:''}</div>`};
   $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
   <div class="dialog-h"><div><h3 id="mtitle">🏅 مكافأة ${esc(s.name)}</h3><div class="label">${esc(TERMS[RWM.t])} ${ayLabel(RWM.y)} · ${esc(PERMS[permOf(s)])}${SECS[s.section]?' · '+esc(secLabel(s)):''}</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
   <div class="dialog-b">
@@ -2963,16 +2969,16 @@ function renderRw(){const s={id:RWM.sid,...S.staff[RWM.sid]},R=rwRoles(),c=rwCal
     ${lead||RWM.termRoles.length||!ro0?`<div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">${lead?'مكافأة الفصل':'مهام فصلية إضافية (اختياري)'}</div><div class="rwpick">${termPick}</div>${lead?'<div class="label" style="margin-top:6px">مسؤول القطاع مكافأته فصلية، ولا تُحسب له أدوار الأنشطة.</div>':''}</div>`:''}
     ${lead?'':`<div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">طريقة التقييم</div><div class="rwpick"><button type="button" class="${c.mode==='term'?'on':''}" data-a="rwMode" data-v="term" ${ro0?'disabled':''}>${c.mode==='term'?'✓ ':''}تقييم واحد للفصل كامل</button><button type="button" class="${c.mode==='act'?'on':''}" data-a="rwMode" data-v="act" ${ro0?'disabled':''}>${c.mode==='act'?'✓ ':''}تقييم كل نشاط منفصل</button></div><div class="label" style="margin-top:6px">${c.mode==='act'?'قيّم أداءه في كل نشاط لحاله تحت النشاط نفسه.':'درجة واحدة لكل دور تنطبق على كل أنشطته في الفصل.'}</div></div>`}
     ${lead?'':`<div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">أنشطته في الفصل (${c.acts.length})</div>${c.acts.length?`<div class="panel"><div class="list">${c.acts.map(x=>actRow(x)+actCards(x)).join('')}</div></div>`:'<div class="empty">ما سُجّل حضوره في أي نشاط هذا الفصل بعد. أول ما يسجّل حضوره تنحسب له مكافأة النشاط.</div>'}${rwExtraHtml(ro0)}</div>`}
-    ${c.used.length?`<div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">${c.mode==='act'&&!lead?'تقييم المكافأة الفصلية':'التقييم العام في الفصل'} (من 1 إلى 10)</div><div class="rwcards">${c.used.map(crit).join('')}</div></div>`:''}
+    ${c.used.length?`<div class="full"><div class="label" style="font-weight:600;margin-bottom:6px">${c.mode==='act'&&!lead?'تقييم المكافأة الفصلية':'التقييم العام في الفصل'} (من 1 إلى ${MX})</div><div class="rwcards">${c.used.map(crit).join('')}</div></div>`:''}
     <label class="field full"><span class="label">ملاحظات (اختياري)</span><textarea class="input" id="rwNote" ${ro0?'disabled':''}>${esc(RWM.note)}</textarea></label>
   </div>
   <div class="dialog-f"><div class="rwtot">مكافأة الفصل: <b class="num">${fmtM(c.total)}</b>${c.pending?` <span class="chip warn">باقي تقييم ${c.pending} ${c.pending>1?'أدوار':'دور'}</span>`:''}</div><div class="grow">${!ro0&&!RWM.isNew?'<button type="button" class="btn danger" data-a="rwClear">مسح التقييم</button>':''}<button type="button" class="btn" data-a="close">إغلاق</button>${ro0?'':'<button type="button" class="btn primary" data-a="rwSave">حفظ التقييم</button>'}</div></div></div></div>`;
   const els=[...document.querySelectorAll('#modal .overlay,#modal .dialog-b')];els.forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i]});updatePermCss()}
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='rwNote'&&M&&M.col==='rw')RWM.note=t.value});
 async function saveRw(){const s=S.staff[RWM.sid];if(!s||!rwCanRate({id:RWM.sid,...s}))return toast('هذه الخاصية غير متاحة لصلاحيتك.');
-  const n=$('#rwNote');if(n)RWM.note=n.value;const c=rwCalc({termRoles:RWM.termRoles,scores:RWM.scores,mode:RWM.mode,actScores:RWM.actScores,extras:RWM.extras},{id:RWM.sid,...s},RWM.y,RWM.t),me=ME(),k=rwKey(RWM.y,RWM.t,RWM.sid);
+  const n=$('#rwNote');if(n)RWM.note=n.value;const c=rwCalc({termRoles:RWM.termRoles,scores:RWM.scores,mode:RWM.mode,actScores:RWM.actScores,extras:RWM.extras,scale:rwMax()},{id:RWM.sid,...s},RWM.y,RWM.t),me=ME(),k=rwKey(RWM.y,RWM.t,RWM.sid);
   const keepIds=new Set(c.used.map(r=>r.id)),scores=Object.fromEntries(Object.entries(RWM.scores).filter(([id])=>keepIds.has(id)));
-  const body={y:RWM.y,t:RWM.t,sid:RWM.sid,section:s.section||'',termRoles:RWM.termRoles,scores,extras:RWM.extras.filter(e=>e.role&&e.actId),mode:c.mode,actScores:c.mode==='act'?Object.fromEntries(c.acts.map(x=>[x.a.id,Object.fromEntries(x.roles.map(z=>[z.r.id,((RWM.actScores[x.a.id]||{})[z.r.id])||[]]).filter(([,v])=>v.length))]).filter(([,v])=>Object.keys(v).length)):{},note:String(RWM.note||'').trim(),total:c.total,by:me.sid||'owner',byName:me.name||'رئيس العمل الطلابي',updatedAt:new Date().toISOString()};
+  const body={y:RWM.y,t:RWM.t,sid:RWM.sid,section:s.section||'',termRoles:RWM.termRoles,scores,extras:RWM.extras.filter(e=>e.role&&e.actId),mode:c.mode,actScores:c.mode==='act'?Object.fromEntries(c.acts.map(x=>[x.a.id,Object.fromEntries(x.roles.map(z=>[z.r.id,((RWM.actScores[x.a.id]||{})[z.r.id])||[]]).filter(([,v])=>v.length))]).filter(([,v])=>Object.keys(v).length)):{},note:String(RWM.note||'').trim(),scale:rwMax(),total:c.total,by:me.sid||'owner',byName:me.name||'رئيس العمل الطلابي',updatedAt:new Date().toISOString()};
   if(await put('rewards',k,body)){S.rewards={...S.rewards,[k]:body};closeModal();render();toast(c.pending?'حُفظ التقييم (غير مكتمل)':'حُفظ التقييم ✓')}}
 /* activity roles inside «توزيع المهام» */
 function tkRwHtml(a,pool){return'';const R=rwActRoles();pool=pool.filter(s=>!rwIsLead(s));if(!T.rw)return'';
@@ -2984,20 +2990,22 @@ function tkRwHtml(a,pool){return'';const R=rwActRoles();pool=pool.filter(s=>!rwI
 document.addEventListener('input',e=>{const sid=e.target.dataset&&e.target.dataset.tkrwtrips;if(!sid||!T.rw)return;T.rwTrips[sid]=Math.max(0,parseInt(String(e.target.value).replace(/[٠-٩]/g,c=>AR.indexOf(c)))||0);T.dirty=true;T.rwAuto=false;const w=$('#tkWarn');if(w)w.hidden=false});
 /* rewards table editor (head) */
 const RWT={};
-function openRwTable(){RWT.roles=JSON.parse(JSON.stringify(rwRoles()));M={col:'rwt'};renderRwTable();$('#modal').hidden=false}
+function openRwTable(){RWT.roles=JSON.parse(JSON.stringify(rwRoles()));RWT.max=rwMax();M={col:'rwt'};renderRwTable();$('#modal').hidden=false}
 function renderRwTable(){const keep=[...document.querySelectorAll('#modal .overlay,#modal .dialog-b')].map(e=>e.scrollTop);
   const row=(r,i)=>`<div class="rwcard"><div class="rwtrow"><label class="field" style="flex:2 1 180px"><span class="label">الدور</span><input class="input" data-rwt="${i}:n" value="${esc(r.n)}"></label>
     <label class="field" style="flex:1 1 90px"><span class="label">المبلغ (${CUR()})</span><input class="input num" type="number" step="0.5" min="0" data-rwt="${i}:amt" value="${r.amt}"></label>
     <label class="field" style="flex:1 1 120px"><span class="label">النوع</span><select class="input" data-rwt="${i}:g"><option value="main" ${r.g==='main'?'selected':''}>دور أساسي</option><option value="extra" ${r.g==='extra'?'selected':''}>مهمة إضافية</option></select></label>
     <label class="field" style="flex:1 1 120px"><span class="label">يُحسب</span><select class="input" data-rwt="${i}:unit">${Object.entries(RW_UNIT).map(([k,l])=>`<option value="${k}" ${r.unit===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
-    <label class="field"><span class="label">معايير التقييم (كل سطر معيار يُقيَّم من 1 إلى 10، واتركه فارغًا لمبلغ ثابت)</span><textarea class="input" data-rwt="${i}:c" rows="${Math.max(2,(r.c||[]).length)}">${esc((r.c||[]).join('\n'))}</textarea></label>
+    <label class="field"><span class="label">معايير التقييم (كل سطر معيار يُقيَّم من 1 إلى ${RWT.max||rwMax()}، واتركه فارغًا لمبلغ ثابت)</span><textarea class="input" data-rwt="${i}:c" rows="${Math.max(2,(r.c||[]).length)}">${esc((r.c||[]).join('\n'))}</textarea></label>
     <div class="rwres"><label class="chk"><input type="checkbox" data-rwt="${i}:headOnly" ${r.headOnly?'checked':''}> يقيّمه رئيس العمل الطلابي فقط</label><button type="button" class="btn sm danger" data-a="rwtDel" data-v="${i}">حذف الدور</button></div></div>`;
   $('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="mtitle">
   <div class="dialog-h"><div><h3 id="mtitle">⚙️ جدول المكافآت</h3><div class="label">«للفصل» مكافأة فصلية (مسؤولو القطاعات)، و«لكل نشاط» تتكرر مع كل نشاط يشارك فيه العامل بهذا الدور.</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
-  <div class="dialog-b"><div class="full rwcards">${RWT.roles.map(row).join('')}</div><div class="full toolbar"><button type="button" class="btn" data-a="rwtAdd">+ إضافة دور</button><button type="button" class="btn" data-a="rwtReset">استرجاع جدول الإدارة الأصلي</button></div></div>
+  <div class="dialog-b"><div class="full rwscale"><label class="field"><span class="label"><b>التقييم من كم؟</b> (الرقم الأعلى للدرجة)</span><span class="rwscp">${[5,10,20,100].map(n=>`<button type="button" class="btn sm ${(RWT.max||rwMax())===n?'primary':''}" data-a="rwtMax" data-v="${n}">${n}</button>`).join('')}<input class="input num" type="number" min="2" max="100" step="1" data-rwt="max" value="${RWT.max||rwMax()}" style="width:90px"></span></label>
+    <div class="label">المكافأة تنحسب تلقائيًا: <b>المبلغ × (متوسط الدرجة ÷ ${RWT.max||rwMax()})</b>. مثال: دور مبلغه 10 ودرجته ${Math.round((RWT.max||rwMax())*0.8)} من ${RWT.max||rwMax()} = 8. التقييمات القديمة تتحوّل للمقياس الجديد بنفس النسبة.</div></div>
+    <div class="full rwcards">${RWT.roles.map(row).join('')}</div><div class="full toolbar"><button type="button" class="btn" data-a="rwtAdd">+ إضافة دور</button><button type="button" class="btn" data-a="rwtReset">استرجاع جدول الإدارة الأصلي</button></div></div>
   <div class="dialog-f"><span></span><div class="grow"><button type="button" class="btn" data-a="close">إغلاق</button><button type="button" class="btn primary" data-a="rwtSave">حفظ الجدول</button></div></div></div></div>`;
   const els=[...document.querySelectorAll('#modal .overlay,#modal .dialog-b')];els.forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i]});updatePermCss()}
-const rwtSet=t=>{const k=t.dataset&&t.dataset.rwt;if(!k||!M||M.col!=='rwt')return;const[i,f]=k.split(':'),r=RWT.roles[+i];if(!r)return;
+const rwtSet=t=>{const k=t.dataset&&t.dataset.rwt;if(!k||!M||M.col!=='rwt')return;if(k==='max'){const n=Math.round(+t.value);if(n>=2&&n<=100)RWT.max=n;return}const[i,f]=k.split(':'),r=RWT.roles[+i];if(!r)return;
   if(f==='amt')r.amt=Math.max(0,parseFloat(t.value)||0);else if(f==='c')r.c=String(t.value).split('\n').map(x=>x.trim()).filter(Boolean);else if(f==='headOnly')r[f]=t.checked?1:0;else r[f]=t.value};
 document.addEventListener('input',e=>rwtSet(e.target));document.addEventListener('change',e=>{rwtSet(e.target);if(e.target&&e.target.id==='rwY'){UI.rw.y=+e.target.value;render()}});
 /* export */
@@ -3009,12 +3017,12 @@ async function exportRw(){const y=UI.rw.y??ayOf(today()),t=UI.rw.t,title=`${TERM
       rows:rows.map(r=>[r.s.name,secLabel(r.s)||'كل الأقسام',PERMS[permOf(r.s)],r.c.termRoles.length&&!r.c.acts.length?'فصلية':r.c.mode==='act'?'لكل نشاط · تقييم منفصل':'لكل نشاط · تقييم فصلي',r.c.att.n,r.c.att.p,r.c.att.a,r.c.avg==null?'':rwSc1(r.c.avg),r.c.total,r.st[0]]),
       color:(r,c,v)=>c===9?(v==='مكتمل'?'good':v==='بانتظار التقييم'?'warn':null):c===6&&v>0?'bad':null,total:['المجموع','','','',rows.reduce((a,r)=>a+r.c.att.n,0),rows.reduce((a,r)=>a+r.c.att.p,0),rows.reduce((a,r)=>a+r.c.att.a,0),'',tot,'']}},
     {h:'حسب القسم',table:{head:['القسم','عدد العاملين','اكتمل تقييمهم','مجموع المكافآت'],fmt:['text','int','int','money'],rows:[...Object.keys(SECS),''].map(k=>{const l=rows.filter(r=>(r.s.section||'')===k);return[k?secName(k):'بدون قسم محدد',l.length,l.filter(r=>r.st[1]==='ok').length,rw3(l.reduce((a,r)=>a+r.c.total,0))]}).filter(x=>x[1]),total:['المجموع',rows.length,rows.filter(r=>r.st[1]==='ok').length,tot]}}]);
-  const det=xSheet('حسب النشاط',`تفصيل المكافآت حسب النشاط - ${title}`,sub,[{table:{head:['الاسم','النشاط','التاريخ','الدور','المبلغ','الحضور','التقييم من 10','المكافأة'],fmt:['text','text','text','text','money','text','text','money'],boldFirst:1,
+  const det=xSheet('حسب النشاط',`تفصيل المكافآت حسب النشاط - ${title}`,sub,[{table:{head:['الاسم','النشاط','التاريخ','الدور','المبلغ','الحضور','التقييم من '+rwMax(),'المكافأة'],fmt:['text','text','text','text','money','text','text','money'],boldFirst:1,
     rows:rows.flatMap(r=>[...r.c.terms.map(x=>[r.s.name,'مكافأة فصلية','',x.r.n,+x.r.amt||0,'—',x.avg==null?'بانتظار التقييم':rwSc1(x.avg),x.val]),
       ...r.c.acts.flatMap(x=>x.roles.map(z=>[r.s.name,x.a.name,dmy(x.a.date),z.r.n+(z.r.unit==='trip'?` (${z.trips} رحلة)`:''),z.base,x.att==='p'?'حضر':x.att==='a'?'غاب':'بدون سجل',z.avg==null?'بانتظار التقييم':rwSc1(z.avg),x.paid&&z.avg!=null?rw3(z.base*z.avg/10):0]))]),
     color:(r,c,v)=>c===5?(v==='غاب'?'bad':v==='حضر'?'good':null):null,total:['المجموع','','','','','','',tot]}}]);
-  const crit=xSheet('المعايير',`درجات التقييم - ${title}`,sub,[{table:{head:['الاسم','طريقة التقييم','النشاط','الدور','المعيار','الدرجة من 10'],fmt:['text','text','text','text','text','int'],boldFirst:1,
-    rows:rows.flatMap(r=>[...r.c.used.flatMap(role=>(role.c||[]).map((cr,i)=>[r.s.name,'للفصل كامل',role.unit==='term'?'مكافأة فصلية':'كل الأنشطة',role.n,cr,+((r.doc&&r.doc.scores||{})[role.id]||[])[i]||''])),
+  const crit=xSheet('المعايير',`درجات التقييم - ${title}`,sub,[{table:{head:['الاسم','طريقة التقييم','النشاط','الدور','المعيار','الدرجة من '+rwMax()],fmt:['text','text','text','text','text','int'],boldFirst:1,
+    rows:rows.flatMap(r=>[...r.c.used.flatMap(role=>(role.c||[]).map((cr,i)=>[r.s.name,'للفصل كامل',role.unit==='term'?'مكافأة فصلية':'كل الأنشطة',role.n,cr,(v=>v?Math.round(v*rwMax()/((r.doc&&+r.doc.scale)||10)*10)/10:'')(+((r.doc&&r.doc.scores||{})[role.id]||[])[i]||0)])),
       ...(r.c.mode==='act'?r.c.acts.flatMap(x=>x.roles.flatMap(z=>(z.r.c||[]).map((cr,i)=>[r.s.name,'لكل نشاط',x.a.name,z.r.n,cr,+(((r.doc&&r.doc.actScores||{})[x.a.id]||{})[z.r.id]||[])[i]||'']))):[])])}}]);
   const tbl=xSheet('جدول المكافآت','جدول المكافآت المعتمد',S.settings.main?.name||'',[{table:{head:['الدور','النوع','المبلغ','يُحسب','معايير التقييم'],fmt:['text','text','money','text','text'],boldFirst:1,rows:rwRoles().map(r=>[r.n,r.g==='main'?'دور أساسي':'مهمة إضافية',r.amt,RW_UNIT[r.unit],(r.c||[]).join('، ')||'مبلغ ثابت'])}}]);
   await saveXlsx(`المكافآت ${title} ${UI.sec?secName(UI.sec):''}`,[sum,det,crit,tbl])}
@@ -3038,7 +3046,9 @@ Object.assign(Act,{
   rwtDel:v=>{RWT.roles.splice(+v,1);renderRwTable()},
   rwtReset:()=>{RWT.roles=JSON.parse(JSON.stringify(RW_DEF));renderRwTable()},
   rwtSave:async()=>{const roles=RWT.roles.filter(r=>String(r.n||'').trim()).map(r=>({...r,n:String(r.n).trim(),amt:+r.amt||0}));if(!roles.length)return toast('أضف دورًا واحدًا على الأقل.');
-    if(await put('settings','rewards',{roles,updatedAt:new Date().toISOString()})){S.settings={...S.settings,rewards:{roles}};closeModal();render();toast('حُفظ جدول المكافآت')}},
+    const max=Math.min(100,Math.max(2,Math.round(+RWT.max||rwMax())));
+    if(await put('settings','rewards',{roles,max,updatedAt:new Date().toISOString()})){S.settings={...S.settings,rewards:{roles,max}};closeModal();render();toast('حُفظ جدول المكافآت')}},
+  rwtMax:v=>{RWT.max=+v;renderRwTable()},
   tkRw:v=>{const[rid,sid]=v.split(':');if(!T.rw)return;const l=[...(T.rw[rid]||[])],k=l.indexOf(sid);if(k<0)l.push(sid);else l.splice(k,1);T.rw={...T.rw,[rid]:l};if(!l.length)delete T.rw[rid];T.dirty=true;T.rwAuto=false;renderTasks()}
 });
 VIEWS.rewards=vRewards;
@@ -5786,6 +5796,12 @@ async function rpPatApply(el){const Z=rpDz(),k=Z.pat||'lines',st=RP_PST[Math.max
    ${k!=='none'?`<div class="label">وضوح الزخرفة</div><div class="rpopts">${b('pst','1','خفيفة',(Z.pst||'2')==='1')}${b('pst','2','متوسطة',(Z.pst||'2')==='2')}${b('pst','3','واضحة',(Z.pst||'2')==='3')}</div>
    <div class="label">مكانها</div><div class="rpopts">${b('patAll','','الغلاف بس',Z.patAll!=='1')}${b('patAll','1','كل الشرائح',Z.patAll==='1')}</div>`:''}`;
   const fontL=[...box.querySelectorAll('.label')].find(x=>x.textContent.trim()==='اللون الرئيسي');(fontL||box.querySelector('.label')).before(w)}}
+
+
+/* درجة التقييم بالكتابة لما يكون المقياس أكبر من 10 */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('rwnum')||!M||M.col!=='rw')return;
+  const mx=rwMax(),n=Math.round(+String(t.value).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));if(!(n>=1&&n<=mx)){toast('اكتب رقم من 1 إلى '+mx);t.value='';return}
+  const f=Act[t.dataset.rwa],v=t.dataset.rwv+':'+n;if(f)setTimeout(()=>{if(M&&M.col==='rw')f(v)},0)});
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
