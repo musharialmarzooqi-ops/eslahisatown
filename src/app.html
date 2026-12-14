@@ -5886,6 +5886,46 @@ Object.assign(Act,{tuOpen:()=>tuOpen(),tuGo:(v,b)=>tuGo(b)});
 {const _sp=stuProfile;stuProfile=function(id){const r=_sp.apply(this,arguments);try{const s0=S.students[id],b=document.querySelector('#modal .sphead');if(s0&&b&&!document.querySelector('#modal .spreg')){const e=enrollOf(s0).slice().sort(regSort),n=e.length;
   b.insertAdjacentHTML('afterend',`<div class="spreg"><b>${n>1?`⭐ سجّل ${toAr(n)} ${n===2?'فصلين':n<=10?'فصول':'فصلًا'}`:'أول تسجيل له'}</b><span>${e.map(k=>`<i class="${k===curReg()?'on':''}">${esc(regShort(k))}</i>`).join('')}</span></div>`)}}catch(_){}return r}}
 
+
+/* ===== نسخ احتياطية تلقائية كل أسبوع (Netlify Blobs عبر /api/backup) ===== */
+const ABK={api:'/api/backup',list:null,err:'',busy:false,tried:false,DAYS:7};
+const abkOk=()=>mode==='live'&&role==='admin'&&!!(FBX&&FBX.auth&&FBX.auth.currentUser);
+async function abkFetch(q,opt={}){const t=await FBX.auth.currentUser.getIdToken();const r=await fetch(ABK.api+'?'+q,{...opt,headers:{...(opt.headers||{}),authorization:'Bearer '+t}});if(!r.ok)throw new Error('http '+r.status);return r}
+async function abkList(){try{ABK.list=(await (await abkFetch('op=list')).json()).list||[];ABK.err=''}catch(e){ABK.list=null;ABK.err='النسخ التلقائية تشتغل على الرابط الرسمي للموقع بس.'}return ABK.list}
+async function abkGzip(str){const cs=new CompressionStream('gzip'),w=new Blob([str]).stream().pipeThrough(cs);return new Uint8Array(await new Response(w).arrayBuffer())}
+async function abkGunzip(buf){const ds=new DecompressionStream('gzip'),w=new Blob([buf]).stream().pipeThrough(ds);return await new Response(w).text()}
+async function abkMake(auto){if(ABK.busy)return false;ABK.busy=true;try{
+  const now=new Date(),data={app:'سجل العمل الطلابي',version:1,createdAt:now.toISOString(),auto:!!auto,collections:{}};COLS.forEach(c=>data.collections[c]=S[c]);
+  const gz=await abkGzip(JSON.stringify(data)),P=4*1024*1024,n=Math.max(1,Math.ceil(gz.length/P)),id=now.toISOString().replace(/[^0-9TZ:.\-]/g,'');
+  const counts=['activities','students','staff','attendance'].map(c=>Object.keys(S[c]||{}).length).join(','),by=(FBX.auth.currentUser.displayName||FBX.auth.currentUser.email||'').slice(0,60);
+  for(let i=0;i<n;i++)await abkFetch(`op=put&id=${encodeURIComponent(id)}&i=${i}&n=${n}&size=${gz.length}&auto=${auto?1:0}&by=${encodeURIComponent(by)}&counts=${counts}`,{method:'POST',headers:{'content-type':'application/octet-stream'},body:gz.subarray(i*P,(i+1)*P)});
+  await abkList();return true}catch(e){console.error(e);return false}finally{ABK.busy=false}}
+async function abkLoad(m){const parts=[];for(let i=0;i<m.n;i++)parts.push(new Uint8Array(await (await abkFetch(`op=part&id=${encodeURIComponent(m.id)}&i=${i}`)).arrayBuffer()));
+  const all=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let o=0;for(const p of parts){all.set(p,o);o+=p.length}return JSON.parse(await abkGunzip(all))}
+/* تلقائي: بعد الدخول بدقيقة، لو آخر نسخة أقدم من أسبوع */
+async function abkAuto(){if(ABK.tried||!abkOk())return;ABK.tried=true;const L=await abkList();if(!L)return;const last=L[0]&&Date.parse(L[0].at);
+  if(last&&Date.now()-last<ABK.DAYS*864e5)return;if(!Object.keys(S.students||{}).length&&!Object.keys(S.activities||{}).length)return;
+  if(await abkMake(true)){if(UI.tab==='admin')render()}}
+setInterval(()=>{if(!ABK.tried&&abkOk())setTimeout(abkAuto,60e3)},15e3);
+const abkSize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function abkPanel(){if(role!=='admin'||mode!=='live')return '';if(ABK.list===null&&!ABK.err&&!ABK.loading){ABK.loading=true;abkList().then(()=>{ABK.loading=false;if(UI.tab==='admin')render()})}
+  const L=ABK.list||[],last=L[0];return `<div class="panel abk"><div class="panel-h"><div><h3>🗂 النسخ التلقائية</h3><span class="label">الموقع ياخذ نسخة كاملة بروحه كل أسبوع ويحفظها على السيرفر (آخر ${12} نسخة). ما تحتاج تسوي شي.</span></div><button class="btn" data-a="abkNow" ${ABK.busy?'disabled':''}>${ABK.busy?'جاري النسخ…':'خذ نسخة الحين'}</button></div>
+  <div class="panel-b">${ABK.err?`<div class="label">${esc(ABK.err)}</div>`:ABK.list===null?'<div class="label">جاري التحميل…</div>':!L.length?'<div class="label">ما في نسخ للحين — أول نسخة تنحفظ تلقائيًا خلال دقيقة من دخولك.</div>':
+   `<div class="bkstate ok">آخر نسخة: <b>${esc(fDate(last.at.slice(0,10)))}</b> · الجاية تلقائيًا بعد ${Math.max(0,ABK.DAYS-Math.floor((Date.now()-Date.parse(last.at))/864e5))} يوم</div>
+   <div class="list">${L.map(m=>{const c=String(m.counts||'').split(',');return `<div class="item"><div class="main"><div class="name">${esc(fDay(m.at.slice(0,10)))} ${esc(fDate(m.at.slice(0,10)))} <span class="chip ${m.auto?'':'ok'}">${m.auto?'تلقائية':'يدوية'}</span></div><div class="sub"><span class="num">${abkSize(m.size)}</span>${c.length===4?`<span>${c[0]} نشاط · ${c[1]} طالب · ${c[2]} عامل</span>`:''}${m.by?`<span>${esc(m.by)}</span>`:''}</div></div><div class="side"><button class="btn sm" data-a="abkDl" data-v="${esc(m.id)}">تنزيل</button><button class="btn sm" data-a="abkRst" data-v="${esc(m.id)}">استرجاع</button></div></div>`}).join('')}</div>`}</div></div>`}
+{const _bk2=bkPanel;bkPanel=function(){return _bk2()+abkPanel()}}
+function abkRestoreDlg(d,label){const cols=d&&d.collections;if(!cols)return toast('النسخة تالفة');const list=Object.entries(cols).filter(([c,o])=>o&&typeof o==='object').map(([c,o])=>[c,Object.keys(o).length]);const total=list.reduce((a,[,n])=>a+n,0);
+  M={col:'restore'};$('#modal').innerHTML=`<div class="overlay" data-a="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="استرجاع نسخة احتياطية"><div class="dialog-h"><div><h3>استرجاع نسخة احتياطية</h3><div class="label">${esc(label)}</div></div><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+   <div class="dialog-b"><div class="full kpis rstk">${list.filter(([,n])=>n).map(([c,n])=>`<div class="kpi"><span class="label">${esc(RST_N[c]||c)}</span><b class="num">${n}</b></div>`).join('')}</div>
+   <p class="full label" style="line-height:1.8">بيتم إرجاع <b class="num">${total}</b> سجل. أي سجل موجود بنفس الرقم ينكتب فوقه بنسخة الملف، والسجلات الجديدة اللي ما في النسخة تبقى مثل ما هي.</p>
+   <div class="full rstbar" hidden><i></i></div><p class="full label rstmsg"></p></div>
+   <div class="dialog-f"><div class="grow"><button type="button" class="btn" data-a="close">إلغاء</button><button type="button" class="btn primary" data-a="rstGo">استرجاع</button></div></div></div></div>`;$('#modal').hidden=false;RST.data=cols}
+Object.assign(Act,{
+  abkNow:async()=>{if(!abkOk())return;const p=abkMake(false);render();toast((await p)?'انحفظت نسخة على السيرفر ✓':'تعذّر حفظ النسخة');render()},
+  abkDl:async v=>{const m=(ABK.list||[]).find(x=>x.id===v);if(!m)return;try{toast('جاري التجهيز…');const d=await abkLoad(m);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=`نسخة احتياطية ${m.at.slice(0,10)}.json`;a.click()}catch(e){toast('تعذّر تنزيل النسخة')}},
+  abkRst:async v=>{const m=(ABK.list||[]).find(x=>x.id===v);if(!m)return;try{toast('جاري تحميل النسخة…');abkRestoreDlg(await abkLoad(m),`نسخة ${fDate(m.at.slice(0,10))}${m.auto?' (تلقائية)':''}`)}catch(e){toast('تعذّر تحميل النسخة')}}});
+Object.assign(NEED,{abkNow:'brand',abkDl:'brand',abkRst:'brand'});
+
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>
