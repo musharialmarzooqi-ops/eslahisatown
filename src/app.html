@@ -958,6 +958,7 @@ body.rpopen{overflow:hidden}
 
 .spreg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:14px}.spreg span{display:flex;gap:6px;flex-wrap:wrap}.spreg i{font-style:normal;font-size:12.5px;padding:3px 9px;border-radius:99px;background:var(--card,#fff);border:1px solid var(--line)}.spreg i.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
+.attlock .panel-b{display:flex;gap:14px;align-items:flex-start}.attlock .alic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft,rgba(0,0,0,.05));color:var(--accent,currentColor)}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -5925,6 +5926,23 @@ Object.assign(Act,{
   abkDl:async v=>{const m=(ABK.list||[]).find(x=>x.id===v);if(!m)return;try{toast('جاري التجهيز…');const d=await abkLoad(m);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=`نسخة احتياطية ${m.at.slice(0,10)}.json`;a.click()}catch(e){toast('تعذّر تنزيل النسخة')}},
   abkRst:async v=>{const m=(ABK.list||[]).find(x=>x.id===v);if(!m)return;try{toast('جاري تحميل النسخة…');abkRestoreDlg(await abkLoad(m),`نسخة ${fDate(m.at.slice(0,10))}${m.auto?' (تلقائية)':''}`)}catch(e){toast('تعذّر تحميل النسخة')}}});
 Object.assign(NEED,{abkNow:'brand',abkDl:'brand',abkRst:'brand'});
+
+/* ---------- attendance only on activity days ---------- */
+const attDayActs=d=>actList().filter(a=>a.date===d&&a.status!=='cancel');
+const attOK=d=>attDayActs(d).length>0;
+function attNear(d){const ds=[...new Set(actList().filter(a=>a.status!=='cancel').map(a=>a.date))].sort();return{prev:ds.filter(x=>x<d).pop()||'',next:ds.find(x=>x>d)||''}}
+const ATT_LOCK='التسجيل يكون بس في يوم النشاط.';
+{const _v=VIEWS.att;VIEWS.att=function(){const h=_v();const d=UI.att.date;if(attOK(d))return h;
+  const cut=h.indexOf('<div class="panel"><div class="panel-h">');const top=cut<0?'':h.slice(0,cut);const n=attNear(d);
+  const jb=(x,l)=>x?`<button class="btn sm" data-a="attJump" data-v="${x}">${l}: ${esc(fDate(x))}</button>`:'';
+  return (top||'<section class="sec">')+`<div class="panel attlock"><div class="panel-b"><span class="alic" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="10" y="13.2" width="4" height="3.6" rx=".8"/><path d="M10.8 13.2v-1a1.2 1.2 0 0 1 2.4 0v1"/></svg></span>
+    <div><b>ما فيه نشاط في ${esc(fFull(d))}</b><div class="label">${ATT_LOCK} اختر يوم فيه نشاط من التاريخ أو من الأزرار.</div>
+    ${n.prev||n.next?`<div class="toolbar" style="margin-top:10px">${jb(n.prev,'آخر نشاط')}${jb(n.next,'النشاط الجاي')}</div>`:''}</div></div></div></section>`}}
+Act.attJump=v=>{UI.att.date=v;UI.att.act='';render()};
+{const g=(name,dt)=>{const o=Act[name];Act[name]=(...a)=>{if(!attOK(dt()))return toast(ATT_LOCK+' ما فيه نشاط في هاليوم.');return o(...a)}};
+  g('mark',()=>UI.att.date);g('attAll',()=>UI.att.date);g('attSave',()=>UI.att.date);g('selfAtt',()=>today())}
+{const _s=selfAttCard;selfAttCard=function(sid){if(attOK(today()))return _s(sid);const n=attNear(today());
+  return `<div class="panel"><div class="panel-h"><div><h3>حضوري اليوم</h3><div class="label">ما فيه نشاط اليوم، وتسجيل الحضور يفتح بس في يوم النشاط.${n.next?' النشاط الجاي: <b>'+esc(fDate(n.next))+'</b>':''}</div></div></div></div>`}}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
