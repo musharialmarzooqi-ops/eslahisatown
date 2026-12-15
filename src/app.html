@@ -5759,13 +5759,13 @@ setInterval(lgFixOld,15000);setTimeout(lgFixOld,4000);
 function canFin(){const m=ME();if(!m.sid)return !!m.owner;const s=S.staff[m.sid];if(!s)return false;const x=String(s.xFin||'');if(x==='1')return true;if(x==='0')return false;
   const p=s.perm;if(['worker','supervisor','lead','head'].includes(p))return p==='lead'||p==='head';return/رئيس|مسؤول|مسئول/.test(String(s.role||''))}
 const FIN_URL='/finance/';
-SC_FEATS.push(['finreq','الطلبات المالية (سلف واسترداد)','.finbar',[]]);
+SC_FEATS.push(['finreq','الطلبات المالية (طلب مالي واسترداد)','.finbar',[]]);
 {const _f=FORMS.staff.fields;FORMS.staff.fields=()=>{const f=_f();if(!ME().owner)return f;
-  return[...f,{k:'xFin',l:'الطلبات المالية (سلفة / استرداد)',type:'select',opts:[['','تلقائي'],['1','نعم'],['0','لا']]},
+  return[...f,{k:'xFin',l:'الطلبات المالية (طلب مالي / استرداد)',type:'select',opts:[['','تلقائي'],['1','نعم'],['0','لا']]},
     {note:()=>'«تلقائي»: رئيس العمل الطلابي ورؤساء الأقسام يقدرون يقدّمون طلبات مالية. المسؤول المالي سلمان مطيع يشوف كل الطلبات.'}]}}
 /* الطلبات المالية: مكانها الدائم تبويب «المالية»، وفي الرئيسية/صفحتي خلال فبراير 2027 بس (فترة التعريف) */
 const FIN_HOME_MONTH='2027-02';
-const finHero=()=>`<a class="finhero finbar" href="${FIN_URL}"><span class="fhi">💰</span><span class="fht"><b>الطلبات المالية</b><small>من هني تقدّم طلب <u>سلفة</u> (مبلغ قبل الشراء) أو <u>استرداد</u> (دفعت من جيبك)، وتتابع طلباتك لين تنغلق. المسؤول المالي: سلمان مطيع.</small></span><span class="fhb">افتح الطلبات ◀</span></a>`;
+const finHero=()=>`<a class="finhero finbar" href="${FIN_URL}"><span class="fhi">💰</span><span class="fht"><b>الطلبات المالية</b><small>من هني تقدّم <u>طلب مالي</u> (مبلغ قبل الشراء) أو <u>استرداد</u> (دفعت من جيبك)، وتتابع طلباتك لين تنغلق. المسؤول المالي: سلمان مطيع.</small></span><span class="fhb">افتح الطلبات ◀</span></a>`;
 {const _tf2=tabsFor;tabsFor=function(){const t=_tf2.apply(this,arguments);if(t.some(([k])=>k==='fin')||!canFin())return t;const c=scCfg();if(c.hideTabs.includes('fin')||c.hideFeat.includes('finreq'))return t;
   const i=t.findIndex(([k])=>k==='reports');const x=['fin',(c.tabNames.fin||'').trim()||'المالية'];if(i<0)t.push(x);else t.splice(i,0,x);return t}}
 {const _vf=VIEWS.fin;VIEWS.fin=function(){if(!can('finance'))return canFin()?`<section class="sec"><h2>المالية</h2>${finHero()}</section>`:'';const h=_vf.apply(this,arguments);if(!canFin())return h;
