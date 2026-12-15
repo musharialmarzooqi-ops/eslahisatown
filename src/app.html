@@ -4692,8 +4692,8 @@ Object.assign(Act,{
   psAiKey:async v=>{if(!tdCan())return;let key='';if(v==='save'){key=(($('#psAiKeyIn')||{}).value||'').replace(/\s+/g,'');if(!/^(pk|sk)_\S{4,}$/.test(key))return toast('الصق المفتاح اللي يبدأ بـ pk_');if(/^sk_/.test(key))return toast('استخدم المفتاح العام اللي يبدأ بـ pk_ مو sk_')}const cur=S.settings.main||{},body={...cur,aiKey:key,updatedAt:new Date().toISOString()};if(await put('settings','main',body)){S.settings={...S.settings,main:body};toast(key?'انحفظ المفتاح':'انحذف المفتاح');PS.add='';Act.psAddMode('ai')}},
   psAiUse:v=>{const im=PS.aiImg;if(!im)return;psHist();if(v==='bg'){PS.bg=im;PS.style='photo';renderPoster();psAutoImg('bg')}else if(v==='mid'){PS.medImg=im;PS.mid='img';renderPoster();psAutoImg('med')}else{const key='x'+Date.now().toString(36);PS.ximg={...(PS.ximg||{}),[key]:im};psAddItem({t:'img',img:key,fs:460,shape:'round'})}}});
 /* random designs also pick drawings */
-{const _l=Act.psLucky;Act.psLucky=()=>{_l();if(PS.mid!=='img'){PS.mid=Math.random()<.6?'art':'icon';if(PS.mid==='art')PS.art=Math.random()<.6?catArt(psAct()):pick(PS_ARTS)[0]}renderPoster()}}
-{const _r=Act.psReset;Act.psReset=()=>{PS.el={};PS.items=[];PS.sel=null;PS.art=catArt(psAct());_r()}}
+{const _l=Act.psLucky;Act.psLucky=()=>{const ar=PS.art;_l();PS.art=ar;if(PS.mid!=='img')PS.mid=ar&&ar!=='none'?'art':'icon';renderPoster()}}
+{const _r=Act.psReset;Act.psReset=()=>{PS.el={};PS.items=[];PS.sel=null;PS.art='none';_r()}}
 {const _d=Act.psDefSave;Act.psDefSave=async()=>{const el=PS.el,it=PS.items,art=PS.art;PS.el={};PS.items=[];delete PS.art;try{await _d()}finally{PS.el=el;PS.items=it;PS.art=art}}}
 /* images added as items: save with the activity, load back when opening */
 async function psSaveX(id){for(const it of(PS.items||[])){if(it.t!=='img')continue;const im=(PS.ximg||{})[it.img],key=id+'_x_'+it.img;if(!im||im.__saved===key)continue;const data=psImgData(im,900);if(await put('pimg',key,{data,actId:id,updatedAt:new Date().toISOString()})){S.pimg={...S.pimg,[key]:{data}};im.__saved=key}}}
@@ -5040,7 +5040,7 @@ PS_ELN.price='سعر الاشتراك';PS_ELN.stage='المرحلة';
 {const _dp=drawPoster;drawPoster=function(a,o){return o&&PS_PRO.includes(o.layout)?psProDraw(a,o):_dp(a,o)}}
 /* عند فتح نشاط: تخطيط احترافي دائمًا، والرسمة حسب النشاط نفسه (مو من النشاط اللي قبله) */
 {const _o=openPoster;openPoster=function(id,body){const same=PS.id===id;_o(id,body);const a=S.activities[id]||body||{},po=a.posterOpt||{};
-  if(!PS_PRO.includes(PS.layout))PS.layout='mega';if(!same)PS.art=po.art||catArt(a);if(['duo','fade','band'].includes(PS.layout))PS.style='photo';if(M&&M.col==='poster')renderPoster()}}
+  if(!PS_PRO.includes(PS.layout))PS.layout='mega';if(!same)PS.art=po.art||'none';if(['duo','fade','band'].includes(PS.layout))PS.style='photo';if(M&&M.col==='poster')renderPoster()}}
 {const _po=Act.psOpt;Act.psOpt=v=>{const[k,val]=String(v).split(':');if(k==='layout'&&psRole(val)==='bg')PS.style='photo';_po(v)}}
 /* ---- مكتبة الصور: تنحفظ مرة وحدة وتنستخدم بأي نشاط ---- */
 const psLib=()=>Object.entries(S.pimg||{}).filter(([k,v])=>k.startsWith('lib_')&&v&&v.data).sort((p,q)=>String(q[1].updatedAt||'').localeCompare(String(p[1].updatedAt||'')));
@@ -5049,8 +5049,8 @@ Object.assign(Act,{
   psLibUse:async v=>{const d=(S.pimg||{})[v];if(!d)return;const im=await urlImg(d.data);if(!im)return toast('تعذّر فتح الصورة');im.__lib=v;psUseImg(im)},
   psLibDel:async v=>{if(!confirm('تحذف الصورة من المكتبة؟ (التصاميم اللي استخدمتها ما تتأثر)'))return;if(await del('pimg',v)){const o={...S.pimg};delete o[v];S.pimg=o;renderPoster()}},
   psArtShow:()=>{PS_ARTOPEN=true;renderPoster()},psProArt:v=>{PS.art=v;PS_ARTOPEN=false;if(v!=='none'){if(PS.layout==='band')PS.inart='1';if(psCurImg(PS)&&psImgAs(PS,PS.layout)==='mid'){PS.bg=null;PS.medImg=null;PS.mid='art'}}renderPoster()},
-  psImgOff:()=>{PS.bg=null;PS.medImg=null;PS.mid='art';if(PS.art==='none')PS.art=catArt(psAct());renderPoster()},
-  psImgAs:v=>{PS.imgAs=v;PS.style='photo';if(v==='mid'&&PS.art==='none')PS.art=catArt(psAct());renderPoster()},
+  psImgOff:()=>{PS.bg=null;PS.medImg=null;PS.mid='art';renderPoster()},
+  psImgAs:v=>{PS.imgAs=v;PS.style='photo';renderPoster()},
   psArtReset:()=>{PS.az=100;PS.ax=0;PS.ay=0;renderPoster()},
   psPosReset:()=>{PS.pz=100;PS.px=0;PS.py=0;renderPoster()}});
 document.addEventListener('change',async e=>{if(e.target.id!=='psLibUp'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
