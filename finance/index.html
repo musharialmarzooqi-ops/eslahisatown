@@ -175,7 +175,7 @@ td.n,th.n{text-align:left}
 
 <!-- ============ طلباتي (العضو) ============ -->
 <section class="view" id="v-mine">
-  <div class="row"><div><h2 class="ttl">طلباتي</h2><p class="sub">قدّم طلبك، استلم المبلغ، صوّر الفواتير — والباقي علينا</p></div><div class="acts"><button class="btn p big" data-act="newreq" data-kind="advance">+ طلب سلفة</button><button class="btn p big" data-act="newreq" data-kind="reimburse">+ طلب استرداد</button><button class="btn big" data-act="closereq">طلب إغلاق سلفة</button></div></div>
+  <div class="row"><div><h2 class="ttl">طلباتي</h2><p class="sub">قدّم طلبك، استلم المبلغ، صوّر الفواتير — والباقي علينا</p></div><div class="acts"><button class="btn p big" data-act="newreq" data-kind="advance">+ طلب مالي</button><button class="btn p big" data-act="newreq" data-kind="reimburse">+ طلب استرداد</button><button class="btn big" data-act="closereq">طلب إغلاق سلفة</button></div></div>
   <div class="seg" id="mineF" style="align-self:flex-start"></div>
   <div id="mineHelp"></div>
   <div class="panel" id="mineList"></div>
@@ -238,6 +238,7 @@ td.n,th.n{text-align:left}
   </div></div>
   <div class="panel"><div class="ph"><div><h3>الأعضاء</h3><small>كل من دخل الموقع وقدّم طلبًا</small></div></div><div class="scroll"><table class="stack"><thead><tr><th>العضو</th><th>واتساب</th><th>طلبات</th><th class="n">سلف مفتوحة (د.ب)</th></tr></thead><tbody id="memBody"></tbody></table></div></div>
   <div class="panel"><div class="ph"><div><h3>السنة المالية</h3><small>إقفال السنة ونقل الأرصدة للسنة الجديدة</small></div></div><div class="pb" id="yearBox"></div></div>
+  <div class="panel"><div class="ph"><div><h3>ترقيم الطلبات</h3><small>رجّع أرقام الطلبات تبدأ من ط-001 حسب الطلبات الموجودة فعلًا</small></div></div><div class="pb" id="renBox"></div></div>
   <div class="panel"><div class="ph"><div><h3>نسخة احتياطية</h3><small>كل بيانات الموقع في ملف واحد — احفظها كل شهر</small></div></div><div class="pb acts"><button class="btn p" id="bkDl">تنزيل نسخة احتياطية</button><button class="btn" id="bkUp">استرجاع من نسخة</button></div></div>
   <div class="banner i" id="roleNote"></div>
 </section>
@@ -542,6 +543,7 @@ function adminDel(r){const L=rOf(r),T=tx.filter(t=>t.reqId===r.id),kind=r.kind==
     if(f.rc)for(const x of L){try{if(x.assetId&&B?.delAsset)B.delAsset(x.assetId);await del('receipts',x.id)}catch(_){bad.push(x)}}
     if(f.tx)for(const t of T){try{await del('tx',t.id)}catch(e){bad.push(t)}}
     await del('requests',r.id);
+    try{await db.collection('counter').doc('req').set({id:'req',n:reqs.filter(x=>x.id!==r.id).reduce((m,x)=>Math.max(m,x.no||0),0)})}catch(_){}
     if(f.pn&&r.by!==me)pnSend([{to:pnWhoOf(r.by),title:'حُذف طلبك',body:`${kind} «${r.title}» انحذف من المسؤول المالي`,url:'/finance/',tag:'fin-'+r.id}]);
     toast(bad.length?'حُذف الطلب — بس بعض الحركات ما انحذفت (سنة مقفلة)':'حُذف الطلب ✓')},'d')}
 
@@ -689,7 +691,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='expense')dialog('تسجيل مصروف مباشر',`<p style="margin:0;font-size:13.5px;color:var(--muted)">للمصروفات اللي دفعتها المالية بنفسها. مصروفات الأعضاء تُسجَّل تلقائيًا عند إغلاق طلباتهم.</p><div class="f2">${fld('من قسم',secSel())}${fld('المبلغ (د.ب)','<input class="in" name="amount" type="number" step="0.001" min="0.001" required>')}</div><div class="f2">${fld('البند',catSel(ECATS))}${fld('التاريخ','<input class="in" name="date" type="date" required value="'+today()+'">')}</div>${fld('صُرف إلى','<input class="in" name="party">')}${fld('البيان','<input class="in" name="title" required>')}`,'تسجيل الصرف',async f=>{const t={id:uid(),no:nextNo(tx),section:f.section,sub:f.sectionSub||'',type:'expense',amount:r3(f.amount),cat:f.cat,date:f.date,party:f.party,title:f.title,createdAt:Date.now()};await put('tx',t);toast('سُجّل المصروف ✓');voucher(t)});
   if(a==='transfer')dialog('تحويل بين الأقسام',`<div class="f2">${fld('من',secSel('branch','from'))}${fld('إلى',secSel('student','to'))}</div>${fld('المبلغ (د.ب)','<input class="in" name="amount" type="number" step="0.001" min="0.001" required>')}${fld('السبب','<input class="in" name="title" required placeholder="مثال: دعم ميزانية العمل الطلابي">')}`,'تحويل',async f=>{if(f.fromPot===f.toPot)throw new Error('اختر قسمين مختلفين');const a1=uid(),a2=uid(),n=nextNo(tx),now=Date.now();
     await put('tx',{id:a1,pair:a2,no:n,section:f.from,sub:f.fromSub||'',type:'transfer_out',amount:r3(f.amount),title:f.title,party:'إلى '+potName(f.toPot),date:today(),createdAt:now});await put('tx',{id:a2,pair:a1,no:n+1,section:f.to,sub:f.toSub||'',type:'transfer_in',amount:r3(f.amount),title:f.title,party:'من '+potName(f.fromPot),date:today(),createdAt:now});toast('تم التحويل ✓')});
-  if(a==='newreq'){const K=b.dataset.kind||'advance';dialog(K==='advance'?'طلب سلفة جديد':'طلب استرداد جديد',`<div class="kinds">${[['advance','سلفة','أبي المبلغ قبل لا أشتري'],['reimburse','استرداد','دفعت من جيبي وعندي الفواتير']].map(([v,t,d])=>`<label class="kind"><input type="radio" name="kind" value="${v}" ${v===K?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div><div class="f2">${fld('من ميزانية',secSel('student'))}${fld('المبلغ (د.ب)','<input class="in" name="amount" type="number" step="0.001" min="0.001" required>')}</div>${fld('لأي شيء؟','<input class="in" name="title" required placeholder="مثال: جوائز مسابقة الحفظ">')}<div class="f2">${fld('البند',catSel(ECATS))}<div id="needW" ${K==='reimburse'?'hidden':''}>${fld('أحتاجه قبل','<input class="in" name="need" type="date">')}</div></div>${fld('التفاصيل (اختياري)','<textarea class="in" name="reason" placeholder="ماذا ستشتري، ولأي نشاط، وكم شخص يستفيد"></textarea>')}<div class="f2">${fld('اسمك','<input class="in" name="pname" required value="'+esc(members[me]?.name||'')+'" placeholder="الاسم الثلاثي">')}${fld('رقم تلفونك','<input class="in" name="phone" inputmode="tel" required value="'+esc(members[me]?.phone||'')+'" placeholder="3xxxxxxx">')}</div>`,'تقديم الطلب',async f=>{
+  if(a==='newreq'){const K=b.dataset.kind||'advance';dialog(K==='advance'?'طلب مالي جديد':'طلب استرداد جديد',`<div class="kinds">${[['advance','سلفة','أبي المبلغ قبل لا أشتري'],['reimburse','استرداد','دفعت من جيبي وعندي الفواتير']].map(([v,t,d])=>`<label class="kind"><input type="radio" name="kind" value="${v}" ${v===K?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div><div class="f2">${fld('من ميزانية',secSel('student'))}${fld('المبلغ (د.ب)','<input class="in" name="amount" type="number" step="0.001" min="0.001" required>')}</div>${fld('لأي شيء؟','<input class="in" name="title" required placeholder="مثال: جوائز مسابقة الحفظ">')}<div class="f2">${fld('البند',catSel(ECATS))}<div id="needW" ${K==='reimburse'?'hidden':''}>${fld('أحتاجه قبل','<input class="in" name="need" type="date">')}</div></div>${fld('التفاصيل (اختياري)','<textarea class="in" name="reason" placeholder="ماذا ستشتري، ولأي نشاط، وكم شخص يستفيد"></textarea>')}<div class="f2">${fld('اسمك','<input class="in" name="pname" required value="'+esc(members[me]?.name||'')+'" placeholder="الاسم الثلاثي">')}${fld('رقم تلفونك','<input class="in" name="phone" inputmode="tel" required value="'+esc(members[me]?.phone||'')+'" placeholder="3xxxxxxx">')}</div>`,'تقديم الطلب',async f=>{
     await put('members',{...(members[me]||{}),id:me,name:f.pname.trim(),phone:f.phone.trim(),at:Date.now()});
     let no=nextNo(reqs);try{const c=await db.collection('counter').doc('req').get();no=Math.max(no,((c.exists?c.data().n:0)||0)+1);await db.collection('counter').doc('req').set({id:'req',n:no})}catch(_){}
     const r={id:uid(),no,kind:f.kind,section:f.section,sub:f.sectionSub||'',amount:r3(f.amount),title:f.title,cat:f.cat,need:f.need,reason:f.reason,by:me,status:f.kind==='advance'?'pending':'draft',createdAt:Date.now()};
@@ -716,7 +718,7 @@ function close(){$('#ov').classList.remove('on');onOk=null}
 function confirmDlg(t,m,fn){dialog(t,`<p style="margin:0">${m}</p>`,'نعم',fn,'d')}
 $('#dX').onclick=close;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-document.addEventListener('change',e=>{if(e.target.name==='kind'&&$('#needW')){$('#needW').hidden=e.target.value==='reimburse';$('#dT').textContent=e.target.value==='advance'?'طلب سلفة جديد':'طلب استرداد جديد'}});
+document.addEventListener('change',e=>{if(e.target.name==='kind'&&$('#needW')){$('#needW').hidden=e.target.value==='reimburse';$('#dT').textContent=e.target.value==='advance'?'طلب مالي جديد':'طلب استرداد جديد'}});
 $('#dF').addEventListener('submit',async e=>{e.preventDefault();if(!onOk)return close();
   const bad=[...e.target.querySelectorAll('[required]')].find(i=>!String(i.value).trim());if(bad){$('#dErr').textContent='أكمل الخانات المطلوبة';bad.focus();return}
   const f=Object.fromEntries(new FormData(e.target));for(const k of['section','from','to'])if(f[k]){const q=potSplit(f[k]);f[k+'Pot']=f[k];f[k]=q.section;f[k+'Sub']=q.sub}const b=e.target.querySelector('[type=submit]');if(b)b.disabled=true;
@@ -939,7 +941,7 @@ $('#bkUp').addEventListener('click',()=>{let inp=$('#bkPick');if(!inp){inp=docum
       if(d.settings)await w('settings',{...d.settings,id:'main'});for(const m of d.members||[])await w('reqs',m);for(const r of d.requests)await w(`reqs/${r.by}/items`,r);
       for(const x of d.receipts||[])await w(`reqs/${x.owner||d.requests.find(r=>r.id===x.reqId)?.by||x.by}/rcpts`,x);for(const h of d.rhash||[])await w('rhash',h);for(const t of d.tx)await w('tx',t);
       toast('تم الاسترجاع ✓')})};inp.click()});
-function renderSet(){renderYears();if(!$('#capIn').dataset.f){$('#capIn').dataset.f=1;
+function renderSet(){renderYears();renderRen();if(!$('#capIn').dataset.f){$('#capIn').dataset.f=1;
   $('#capIn').innerHTML=SK.map(k=>fld('سقف '+SEC[k].n+' لسنة '+yr+' (د.ب)',`<input class="in" type="number" min="0" step="0.001" id="cap-${k}" value="${set.caps?.[k]||''}" placeholder="بدون سقف">`)).join('');
   $('#sLow').value=set.low??50;$('#sDays').value=set.days??14}
   const ids=[...new Set([...Object.keys(members),...reqs.map(r=>r.by)])].filter(Boolean);
@@ -1005,7 +1007,7 @@ function pnBar(){let el=$('#pnBar');if(!el){el=document.createElement('div');el.
 function pnReq(o,pv){const t=`«${o.title||'طلب'}»`,n=typeof no3==='function'&&o.no?no3('ط',o.no)+' · ':'',ps=pv?.status,st=o.status;if(ps===st)return;
   const who=nmT?nmT(o.by):'',kind=o.kind==='advance'?'سلفة':'استرداد',U='/finance/';
   if(o.by===me&&!admin){/* مقدّم الطلب ← المسؤول المالي */
-    if(!pv&&st==='pending')return pnSend([{to:'fin_admin',title:'طلب سلفة جديد',body:`${n}${who} طلب ${fmt(o.amount)} د.ب لـ${t}`,url:U,tag:'fin-'+o.id}]);
+    if(!pv&&st==='pending')return pnSend([{to:'fin_admin',title:'طلب مالي جديد',body:`${n}${who} طلب ${fmt(o.amount)} د.ب لـ${t}`,url:U,tag:'fin-'+o.id}]);
     if(!pv&&st==='draft')return pnSend([{to:'fin_admin',title:'طلب استرداد جديد',body:`${n}${who} بدأ طلب استرداد ${fmt(o.amount)} د.ب لـ${t} — بيرفع الفواتير`,url:U,tag:'fin-'+o.id}]);
     if(st==='review')return pnSend([{to:'fin_admin',title:o.kind==='advance'?'طلب إغلاق سلفة':'طلب استرداد جاهز للمراجعة',body:`${n}${who} — ${t}: فواتير ${fmt(rTot(o))} د.ب`,url:U,tag:'fin-'+o.id}]);
     return}
@@ -1038,7 +1040,16 @@ render();$('#dchip').textContent=fullDate();
   if(realAdmin){sub('tx',d=>tx=d);db.collection('private').doc('ai').onSnapshot(s=>{if(s.exists){ai=s.data();later()}},()=>{});db.collection('private').doc('reports').onSnapshot(s=>{if(s.exists){reps=s.data();later()}},()=>{})}
   render();pnCheck();
 })();
+/* ترقيم الطلبات: يرجع الأرقام ط-001… حسب الطلبات الموجودة فعلًا */
+const renList=()=>[...reqs].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||(a.no||0)-(b.no||0));
+function renderRen(){const box=$('#renBox');if(!box)return;const L=renList(),N=L.length,mx=reqs.reduce((m,x)=>Math.max(m,x.no||0),0),bad=L.filter((r,i)=>r.no!==i+1).length;
+  box.innerHTML=`<p style="margin:0 0 10px;font-size:14px">الطلبات الموجودة: <b class="num">${N}</b> · آخر رقم مستخدم: <b class="num">${mx?no3('ط',mx):'—'}</b>${bad?` · <span style="color:var(--bad,#b42318)">${bad} طلب رقمه مو بالترتيب</span>`:' · الأرقام مرتبة ✓'}</p>
+  <div class="acts"><button class="btn ${bad?'p':''}" id="renGo">${N?`رتّب الأرقام من ${no3('ط',1)} إلى ${no3('ط',N)}`:'صفّر العداد'}</button></div>`;
+  $('#renGo').addEventListener('click',()=>dialog('ترقيم الطلبات',`<p style="margin:0;font-size:14px;line-height:1.9">بيترقم كل طلب حسب تاريخ تقديمه: الأقدم ${no3('ط',1)}${N?` والأحدث ${no3('ط',N)}`:''}، والطلب الجاي ياخذ <b class="num">${no3('ط',N+1)}</b>.<br>المبالغ والفواتير والخزينة ما تتغير، بس رقم الطلب.</p>`,'رتّب الأرقام',async()=>{
+    let n=0;for(const [i,r] of L.entries()){if(r.no!==i+1){await put('requests',{...r,no:i+1});n++}}
+    await db.collection('counter').doc('req').set({id:'req',n:N});render();toast(n?`تم ترقيم ${n} طلب ✓ — الجاي ${no3('ط',N+1)}`:`العداد صار على ${N} ✓`)}))}
 }
+
 </script>
 </body>
 </html>
