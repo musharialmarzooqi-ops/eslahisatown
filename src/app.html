@@ -959,6 +959,7 @@ body.rpopen{overflow:hidden}
 .spreg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:14px}.spreg span{display:flex;gap:6px;flex-wrap:wrap}.spreg i{font-style:normal;font-size:12.5px;padding:3px 9px;border-radius:99px;background:var(--card,#fff);border:1px solid var(--line)}.spreg i.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 .attlock .panel-b{display:flex;gap:14px;align-items:flex-start}.attlock .alic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft,rgba(0,0,0,.05));color:var(--accent,currentColor)}
+#thBtn{display:none!important}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -3335,7 +3336,7 @@ Act.attSave=async(...args)=>{const A=UI.att,k=attKey(A.group,A.date,A.act),rec={
 
 /* 7) theme toggle */
 const HOST_THEME=document.documentElement.getAttribute('data-theme');
-function plTheme(){try{return localStorage.getItem('sa-theme')||'auto'}catch{return 'auto'}}
+function plTheme(){return 'light'} /* الموقع دايمًا بالوضع الفاتح */
 function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dark')r.setAttribute('data-theme',v);else if(HOST_THEME)r.setAttribute('data-theme',HOST_THEME);else r.removeAttribute('data-theme')}
 function plThemeBtn(){const meta=document.querySelector('header.top .meta');if(!meta)return;let b=$('#thBtn');
   if(!b){b=document.createElement('button');b.id='thBtn';b.type='button';b.className='thbtn';b.dataset.a='theme';meta.insertBefore(b,meta.firstChild)}
@@ -3821,9 +3822,6 @@ function vAdmin(){const B=brandCfg(),st=S.settings.main||{},th=plTheme();
         ${row('حساب إنستقرام في البوستات',esc(st.insta||'غير محدد'),!!st.insta)}
         ${row('رابط الموقع للعاملين',st.siteUrl?'محدد':'غير محدد',!!st.siteUrl)}
       </div></div>
-    <div class="panel adcard"><div class="panel-h"><div><h3>مظهر الموقع على جهازك</h3><span class="label">يخص جهازك بس، وكل عامل يختار لنفسه</span></div></div>
-      <div class="panel-b sec" style="gap:12px"><div class="seg">${[['auto','تلقائي حسب الجهاز'],['light','فاتح'],['dark','ليلي']].map(([k,l])=>`<button aria-pressed="${th===k}" data-a="themeSet" data-v="${k}">${l}</button>`).join('')}</div>
-      <span class="label">نفس الزر الدائري اللي فوق جنب الأقسام.</span></div></div>
   </div></section>`}
 VIEWS.admin=vAdmin;
 Object.assign(Act,{themeSet:v=>{try{localStorage.setItem('sa-theme',v)}catch{}applyTheme(v);plThemeBtn();render()}});
@@ -5944,6 +5942,7 @@ Act.attJump=v=>{UI.att.date=v;UI.att.act='';render()};
 {const _s=selfAttCard;selfAttCard=function(sid){if(attOK(today()))return _s(sid);const n=attNear(today());
   return `<div class="panel"><div class="panel-h"><div><h3>حضوري اليوم</h3><div class="label">ما فيه نشاط اليوم، وتسجيل الحضور يفتح بس في يوم النشاط.${n.next?' النشاط الجاي: <b>'+esc(fDate(n.next))+'</b>':''}</div></div></div></div>`}}
 
+Act.theme=()=>{};Act.themeSet=()=>{};try{localStorage.removeItem('sa-theme')}catch{}applyTheme('light');
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>
