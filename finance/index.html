@@ -1052,14 +1052,13 @@ render();$('#dchip').textContent=fullDate();
   render();pnCheck();
 })();
 /* ---------- إيصال داخلي: لمشتريات ما لها فاتورة أو فاتورتها ضاعت — يُصمَّم كإيصال ويُحفظ ضمن فواتير الطلب ---------- */
-const IR_WHY=['المحل ما عطاني فاتورة','الفاتورة ضاعت','شراء من بسطة أو محل صغير','دفع نقدي بدون إيصال','أخرى'];
-let IR_LOGO=null;const irLogo=()=>IR_LOGO||(IR_LOGO=new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='logo.jpg'}));
+let IR_LOGO=null;const irLogo=()=>IR_LOGO||(IR_LOGO=new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='logo-clean.png'}));
 function irWrap(x,t,maxW){const w=String(t||'').split(/\s+/),L=[];let cur='';for(const q of w){const n=cur?cur+' '+q:q;if(x.measureText(n).width>maxW&&cur){L.push(cur);cur=q}else cur=n}if(cur)L.push(cur);return L}
 async function irDraw(d){try{await Promise.all(['700 40px RB','400 30px RB'].map(f=>document.fonts.load(f)))}catch{}
   const W=1080,P=70,G='#078141',GD='#05582c',GOLD='#c9a24a',INK='#15233a',MU='#6b7689',items=d.items.filter(i=>i.name||+i.price),rowH=74;
-  const mc=document.createElement('canvas').getContext('2d');mc.font='400 30px RB';const decl=irWrap(mc,`أقرّ أنا ${d.who} بأن المشتريات المذكورة تمت فعلًا لصالح الطلب ${d.no}، وأن المبالغ صحيحة، وتعذّر الحصول على فاتورة للسبب المذكور.`,W-2*P-60);
+  const mc=document.createElement('canvas').getContext('2d');mc.font='400 30px RB';const decl=irWrap(mc,`أقرّ أنا ${d.who} بأن المشتريات المذكورة تمت فعلًا لصالح الطلب ${d.no}، وأن المبالغ صحيحة، وتعذّر الحصول على فاتورة لها.`,W-2*P-60);
   const noteL=d.note?irWrap(mc,'ملاحظة: '+d.note,W-2*P-60):[];
-  const H=420+250+90+80+Math.max(1,items.length)*rowH+150+noteL.length*44+decl.length*44+60+300+120;
+  const H=420+250+80+Math.max(1,items.length)*rowH+150+noteL.length*44+decl.length*44+60+300+120;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';
   x.fillStyle='#efe9dc';x.fillRect(0,0,W,H);
   /* ورقة الإيصال بحواف مسننة */
@@ -1070,17 +1069,14 @@ async function irDraw(d){try{await Promise.all(['700 40px RB','400 30px RB'].map
   const hg=x.createLinearGradient(0,0,W,300);hg.addColorStop(0,GD);hg.addColorStop(1,G);x.fillStyle=hg;x.fillRect(0,0,W,330);
   x.globalAlpha=.08;x.strokeStyle='#fff';x.lineWidth=2;for(let i=-4;i<14;i++){x.beginPath();x.arc(i*110,330,160,0,Math.PI*2);x.stroke()}x.globalAlpha=1;
   x.fillStyle=GOLD;x.fillRect(0,330,W,8);
-  const lg=await irLogo();x.save();x.beginPath();x.arc(W-P-70,175,70,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.lineWidth=6;x.strokeStyle=GOLD;x.stroke();x.clip();if(lg)x.drawImage(lg,W-P-140,105,140,140);x.restore();
+  const lg=await irLogo();x.save();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=18;x.beginPath();x.arc(W-P-70,175,72,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.restore();if(lg)x.drawImage(lg,W-P-142,103,144,144);
   x.textAlign='right';x.fillStyle='#fff';x.font='700 78px RB';x.fillText('إيصال داخلي',W-P-170,170);
   x.font='400 30px RB';x.fillStyle='rgba(255,255,255,.85)';x.fillText('جمعية الإصلاح · فرع مدينة عيسى — المالية',W-P-170,222);
   x.textAlign='left';x.font='700 30px RB';x.fillStyle=GOLD;x.fillText(d.no,P,120);x.font='400 26px RB';x.fillStyle='rgba(255,255,255,.75)';x.fillText(d.dateL,P,160);
   /* بيانات الطلب */
-  let y=400;const meta=[['الطلب',d.title],['القسم',d.pot],['الجهة / المحل',d.vendor||'—'],['مقدّم الطلب',d.who],['تاريخ الشراء',d.dateL],['البند',d.cat]];
+  let y=400;const meta=[['القسم',d.pot],['الجهة / المحل',d.vendor||'—'],['مقدّم الطلب',d.who],['تاريخ الشراء',d.dateL],['البند',d.cat]];
   meta.forEach(([k,v],i)=>{const col=i%2,cx=col?W/2-10:W-P,row=Math.floor(i/2);const yy=y+row*80;x.textAlign='right';x.font='400 24px RB';x.fillStyle=MU;x.fillText(k,cx,yy);x.font='700 30px RB';x.fillStyle=INK;let t=String(v||'');while(x.measureText(t).width>W/2-P-30&&t.length>3)t=t.slice(0,-2);if(t!==String(v||''))t+='…';x.fillText(t,cx,yy+38)});
   y+=250;
-  /* سبب الإيصال */
-  x.font='700 28px RB';const rt='سبب الإيصال الداخلي: '+d.why,rw=x.measureText(rt).width+60;x.fillStyle='rgba(201,162,74,.16)';x.beginPath();x.roundRect(W-P-rw,y-10,rw,62,31);x.fill();x.fillStyle='#8a6a1f';x.textAlign='right';x.fillText(rt,W-P-30,y+32);
-  y+=90;
   /* جدول الأصناف */
   const cQ=P+420,cP=P+250,cT=P;x.fillStyle=G;x.beginPath();x.roundRect(P,y,W-2*P,64,14);x.fill();x.font='700 26px RB';x.fillStyle='#fff';x.textAlign='right';x.fillText('الصنف',W-P-24,y+42);x.textAlign='center';x.fillText('الكمية',cQ+40,y+42);x.fillText('سعر الحبة',cP+70,y+42);x.textAlign='left';x.fillText('المجموع',cT+24,y+42);
   y+=80;(items.length?items:[{name:'—',qty:'',price:''}]).forEach((it,i)=>{if(i%2){x.fillStyle='#f4f6f2';x.fillRect(P,y-6,W-2*P,rowH)}x.font='400 30px RB';x.fillStyle=INK;x.textAlign='right';let nmx=String(it.name||'');while(x.measureText(nmx).width>W-2*P-470&&nmx.length>3)nmx=nmx.slice(0,-2);x.fillText(nmx,W-P-24,y+42);
@@ -1102,12 +1098,12 @@ async function irDraw(d){try{await Promise.all(['700 40px RB','400 30px RB'].map
 function irRow(it={}){return `<div class="irrow"><input class="in" name="in_${uid()}" placeholder="الصنف" value="${esc(it.name||'')}"><input class="in" name="iq" type="number" min="1" step="1" value="${it.qty||1}" aria-label="الكمية"><input class="in" name="ip" type="number" min="0" step="0.001" placeholder="السعر" value="${it.price??''}" aria-label="سعر الحبة"><button type="button" class="irx" data-irdel aria-label="حذف السطر"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}
 function irData(r){const rows=[...document.querySelectorAll('#irIt .irrow')].map(e=>{const q=e.querySelectorAll('input');return{name:q[0].value.trim(),qty:Math.max(1,parseInt(q[1].value)||1),price:r3(q[2].value)}}).filter(i=>i.name);
   const g=n=>$('#dB [name="'+n+'"]')?.value||'',sig=$('#irSig'),dt=g('date')||today();
-  return{items:rows,total:r3(rows.reduce((a,i)=>a+i.qty*i.price,0)),vendor:g('vendor').trim(),why:g('why'),note:g('note').trim(),cat:g('cat')||r.cat,date:dt,dateL:dLabel(dt),no:no3('ط',r.no),title:r.title,pot:potName(potOf(r)),who:nmT(r.by),sig:sig&&sig.dataset.has?sig.toDataURL('image/png'):'',made:new Date().toLocaleString('ar-BH',{dateStyle:'medium',timeStyle:'short'})}}
+  return{items:rows,total:r3(rows.reduce((a,i)=>a+i.qty*i.price,0)),vendor:g('vendor').trim(),note:g('note').trim(),cat:g('cat')||r.cat,date:dt,dateL:dLabel(dt),no:no3('ط',r.no),title:r.title,pot:potName(potOf(r)),who:nmT(r.by),sig:sig&&sig.dataset.has?sig.toDataURL('image/png'):'',made:new Date().toLocaleString('ar-BH',{dateStyle:'medium',timeStyle:'short'})}}
 function inReceipt(r){
   dialog('إيصال داخلي — '+no3('ط',r.no),`<div class="irw"><div style="display:flex;flex-direction:column;gap:12px">
     <p style="margin:0;font-size:13.5px;color:var(--muted)">لما يكون الشراء بدون فاتورة أو الفاتورة ضاعت: اكتب الأصناف وأسعارها، ووقّع، والموقع يطلع لك إيصال رسمي ينحفظ مع فواتير الطلب.</p>
-    <div class="f2">${fld('سبب الإيصال الداخلي',`<select class="in" name="why">${IR_WHY.map(w=>`<option>${w}</option>`).join('')}</select>`)}${fld('تاريخ الشراء',`<input class="in" name="date" type="date" value="${today()}" max="${today()}">`)}</div>
-    <div class="f2">${fld('الجهة / المحل (اختياري)','<input class="in" name="vendor" placeholder="مثال: بقالة الحي">')}${fld('البند',catSel(ECATS,r.cat))}</div>
+    <div class="f2">${fld('تاريخ الشراء',`<input class="in" name="date" type="date" value="${today()}" max="${today()}">`)}${fld('الجهة / المحل (اختياري)','<input class="in" name="vendor" placeholder="مثال: بقالة الحي">')}</div>
+    ${fld('البند',catSel(ECATS,r.cat))}
     <div><div class="irrow irhd"><span>الصنف</span><span>الكمية</span><span>سعر الحبة</span><span></span></div><div class="irit" id="irIt">${irRow()}${irRow()}</div>
       <button type="button" class="btn sm" id="irAdd" style="margin-top:8px">+ سطر</button></div>
     <div class="irtot"><span>الإجمالي</span><span class="num" id="irT">0.000 د.ب</span></div>
@@ -1118,7 +1114,7 @@ function inReceipt(r){
     const d=irData(r);if(!d.items.length||!(d.total>0))throw new Error('أضف صنف واحد على الأقل بسعره');
     const c=await irDraw(d),blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));let up=null;try{up=B.upload?await B.upload(blob):null}catch(_){up=null}
     let img=up?.url||'';if(!img){const du=c.toDataURL('image/jpeg',.6);if(du.length<700000)img=du}
-    const o={id:uid(),reqId:r.id,section:r.section,sub:r.sub||'',by:r.by,img,assetId:up?.id||'',vendor:d.vendor||'إيصال داخلي',vendorType:'internal',internal:true,why:d.why,total:d.total,cat:d.cat,date:d.date,time:'',payment:'نقدي',receiptNo:'',summary:d.items.map(i=>i.name).join('، ').slice(0,200),items:d.items.map(i=>({name:i.name,qty:i.qty,price:i.price})),currency:'BHD',ai:false,flags:['إيصال داخلي بدون فاتورة: '+d.why],status:'ok',createdAt:Date.now()};
+    const o={id:uid(),reqId:r.id,section:r.section,sub:r.sub||'',by:r.by,img,assetId:up?.id||'',vendor:d.vendor||'إيصال داخلي',vendorType:'internal',internal:true,total:d.total,cat:d.cat,date:d.date,time:'',payment:'نقدي',receiptNo:'',summary:d.items.map(i=>i.name).join('، ').slice(0,200),items:d.items.map(i=>({name:i.name,qty:i.qty,price:i.price})),currency:'BHD',ai:false,flags:['إيصال داخلي بدون فاتورة'],status:'ok',createdAt:Date.now()};
     await put('receipts',o);toast('انحفظ الإيصال الداخلي ✓');
     setTimeout(()=>dialog('تمت إضافة الإيصال',`<p style="margin:0">مجموع فواتير هذا الطلب الآن <b class="num">${fmt(rTot(r)+(rOf(r).some(z=>z.id===o.id)?0:o.total))}</b> د.ب.</p>`,'تنزيل صورة الإيصال',async()=>{const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download=`إيصال داخلي ${d.no}.jpg`;a.click()}),60)},'p',true);
   const sig=$('#irSig'),sx=sig.getContext('2d');const fit=()=>{const R=sig.getBoundingClientRect();sig.width=Math.max(10,R.width*2);sig.height=R.height*2;sx.lineWidth=5;sx.lineCap='round';sx.lineJoin='round';sx.strokeStyle='#15233a';delete sig.dataset.has};requestAnimationFrame(fit);
