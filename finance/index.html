@@ -1056,7 +1056,7 @@ let IR_LOGO=null;const irLogo=()=>IR_LOGO||(IR_LOGO=new Promise(res=>{const im=n
 function irWrap(x,t,maxW){const w=String(t||'').split(/\s+/),L=[];let cur='';for(const q of w){const n=cur?cur+' '+q:q;if(x.measureText(n).width>maxW&&cur){L.push(cur);cur=q}else cur=n}if(cur)L.push(cur);return L}
 async function irDraw(d){try{await Promise.all(['700 40px RB','400 30px RB'].map(f=>document.fonts.load(f)))}catch{}
   const W=1080,P=70,G='#078141',GD='#05582c',GOLD='#c9a24a',INK='#15233a',MU='#6b7689',items=d.items.filter(i=>i.name||+i.price),rowH=74;
-  const mc=document.createElement('canvas').getContext('2d');mc.font='400 30px RB';const decl=irWrap(mc,`أقرّ أنا ${d.who} بأن المشتريات المذكورة تمت فعلًا لصالح الطلب ${d.no}، وأن المبالغ صحيحة، وتعذّر الحصول على فاتورة لها.`,W-2*P-60);
+  const mc=document.createElement('canvas').getContext('2d');mc.font='400 30px RB';const decl=[];
   const noteL=d.note?irWrap(mc,'ملاحظة: '+d.note,W-2*P-60):[];
   const H=420+250+80+Math.max(1,items.length)*rowH+150+noteL.length*44+decl.length*44+60+300+120;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';
@@ -1109,7 +1109,6 @@ function inReceipt(r){
     <div class="irtot"><span>الإجمالي</span><span class="num" id="irT">0.000 د.ب</span></div>
     ${fld('ملاحظة (اختياري)','<input class="in" name="note">')}
     <div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="lbl">وقّع هنا بإصبعك</span><button type="button" class="btn sm" id="irSigC">مسح التوقيع</button></div><canvas class="irsig" id="irSig"></canvas></div>
-    <label class="chk"><input type="checkbox" name="ok" required> أقرّ بأن هذه المشتريات تمت فعلًا وأن المبالغ صحيحة</label>
   </div><div class="irpv"><img id="irPv" alt="معاينة الإيصال"></div></div>`,'حفظ الإيصال',async f=>{
     const d=irData(r);if(!d.items.length||!(d.total>0))throw new Error('أضف صنف واحد على الأقل بسعره');
     const c=await irDraw(d),blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));let up=null;try{up=B.upload?await B.upload(blob):null}catch(_){up=null}
