@@ -31,6 +31,7 @@ fo = out / "finance"; (fo / "fonts").mkdir(parents=True, exist_ok=True)
 (fo / "index.html").write_text(fin, encoding="utf-8")
 shutil.copy(root / "finance" / "logo.jpg", fo / "logo.jpg")
 shutil.copy(root / "finance" / "logo-clean.png", fo / "logo-clean.png")
+shutil.copy(root / "src" / "logo.png", out / "logo.png")
 shutil.copy(root / "finance" / "manifest.webmanifest", fo / "manifest.webmanifest")
 for f in (root / "finance" / "fonts").glob("*.ttf"):
     shutil.copy(f, fo / "fonts" / f.name)

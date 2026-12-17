@@ -7,3 +7,4 @@ __pycache__/
 !src/icon-*.png
 !finance/logo.jpg
 !finance/logo-clean.png
+!src/logo.png
