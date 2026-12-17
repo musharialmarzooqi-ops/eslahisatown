@@ -6,3 +6,4 @@ __pycache__/
 .wrangler/
 !src/icon-*.png
 !finance/logo.jpg
+!finance/logo-clean.png

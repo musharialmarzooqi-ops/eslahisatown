@@ -82,3 +82,4 @@ A single-page web app (one HTML file with all the CSS and JS) that manages stude
   - Finance admin can delete any request in any status (`adminDel`: «حذف» on every card + details dialog), with options to also delete its receipts (+ images) and its treasury `tx` (`reqId`), and push «حُذف طلبك» to the requester. Requesters can still only withdraw their own pending requests.
   - **`firestore.rules` must be republished by hand in the Firebase console** after changes.
 - Both sites are light mode only: `plTheme()` returns 'light', the theme button (`#thBtn`) and the «مظهر الموقع» panel are gone; finance `:root` is `color-scheme:light`. Finance header always shows «رجوع للعمل الطلابي» (`#fHome` → `CONFIG.home`).
+- `.gitignore` ignores `*.png`/`*.jpg`: any new image the build copies must be whitelisted there (or `git add -f`), otherwise Netlify and Cloudflare builds fail and the site stays on the old version.
