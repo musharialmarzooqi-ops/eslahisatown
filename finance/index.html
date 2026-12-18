@@ -35,6 +35,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .irtot{display:flex;justify-content:space-between;align-items:center;background:var(--brand-soft);border-radius:12px;padding:10px 14px;font-weight:700}
 .thb{position:absolute;top:6px;inset-inline-start:6px;background:#c9a24a;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
 .fhome{display:inline-flex;align-items:center;gap:4px;background:#fff!important;color:#078141!important;font-weight:700}
+.rcsrch{position:relative}.rcsrch svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.rcsrch .in{padding-inline-start:42px;min-height:48px;font-size:15px}
+.rcr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;background:none;border-inline:0;border-bottom:0;width:100%;text-align:start;color:inherit;font:inherit}
+.rcr:first-of-type{border-top:0}.rcr:hover{background:var(--sunken)}
+.rcr img,.rcr .ph0{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--sunken);display:grid;place-items:center;font-size:11px;color:var(--muted)}
+.rcr b{display:block}.rcr small{display:block;color:var(--muted);font-size:12.5px;line-height:1.7}.rcr .amt{font-weight:800;font-size:17px;white-space:nowrap}
+.rcr mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+.rcrh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
 </style>
 </head>
 <body>
@@ -182,6 +189,8 @@ td.n,th.n{text-align:left}
 <section class="view" id="v-req">
   <div class="row"><div><h2 class="ttl">كل الطلبات</h2><p class="sub">من التقديم حتى الإغلاق — اضغط أي زر لتنفيذ الخطوة</p></div></div>
   <div class="row"><div class="acts"><div class="seg" id="reqF"></div><button class="btn sm w" data-act="remind">تذكير المتأخرين</button></div><div class="seg" id="reqS"></div></div>
+  <div class="rcsrch"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input class="in" id="rcQ" type="search" autocomplete="off" placeholder="ابحث في كل الفواتير والإيصالات: اسم الشخص، المحل، الصنف، أو المبلغ مثل 12.8"></div>
+  <div id="rcRes"></div>
   <div class="panel" id="reqList"></div>
 </section>
 
@@ -1126,6 +1135,22 @@ function inReceipt(r){
   let pt0=0;const pv=()=>{clearTimeout(pt0);pt0=setTimeout(async()=>{const d=irData(r);$('#irT').textContent=fmt(d.total)+' د.ب';const c=await irDraw(d);const im=$('#irPv');if(im)im.src=c.toDataURL('image/jpeg',.8)},200)};
   $('#dB').oninput=pv;$('#dB').onchange=pv;pv()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x="inrc"]');if(!b)return;const r=reqs.find(x=>x.id===b.dataset.id);if(r&&canUp(r))inReceipt(r)});
+
+/* ---------- بحث في كل الفواتير والإيصالات (اسم، محل، صنف، أو مبلغ) ---------- */
+const rcNorm=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().trim();
+function rcHit(x,q){const r=reqs.find(z=>z.id===x.reqId)||{};const num=/^\d+([.,]\d+)?$/.test(q)?r3(q.replace(',','.')):null;const why=[];
+  if(num!=null){const it=(x.items||[]).flatMap(i=>[+i.price||0,r3((+i.qty||1)*(+i.price||0))]),pre=a=>fmt(a).replace(/,/g,'').startsWith(q.replace(',','.'));
+    if(r3(+x.total||0)===num)why.push('المبلغ الإجمالي');else if(it.some(a=>r3(a)===num))why.push('سعر صنف');else if(pre(+x.total||0))why.push('المبلغ الإجمالي');else if(it.some(pre))why.push('سعر صنف')}
+  const n=rcNorm(q);if(n){const F=[['صاحب الطلب',nmT(x.by||r.by)],['المحل',x.vendor],['الوصف',x.summary],['الطلب',r.title],['رقم الطلب',no3('ط',r.no)],['رقم الفاتورة',x.receiptNo],['الأصناف',(x.items||[]).map(i=>i.name).join(' ')]];
+    F.forEach(([k,v])=>{if(rcNorm(v).includes(n))why.push(k)})}
+  return why.length?{x,r,why:[...new Set(why)]}:null}
+function rcSearch(){const box=$('#rcRes');if(!box)return;const q=($('#rcQ')?.value||'').trim();if(!q){box.innerHTML='';return}
+  const H=rcpts.map(x=>rcHit(x,q)).filter(Boolean).sort((a,b)=>(b.why.includes('المبلغ الإجمالي')-a.why.includes('المبلغ الإجمالي'))||String(b.x.date||'').localeCompare(String(a.x.date||'')));
+  const hl=t=>{const s=esc(t||'');if(/^\d/.test(q))return s;const n=esc(q);return n&&s.includes(n)?s.split(n).join(`<mark>${n}</mark>`):s};
+  box.innerHTML=`<div class="panel"><div class="rcrh"><span>${H.length?`نتائج البحث عن «${esc(q)}»: <span class="num">${H.length}</span> ${H.length===1?'فاتورة':'فواتير'}`:`ما فيه أي فاتورة أو إيصال يطابق «${esc(q)}»`}</span>${H.length?`<span class="num">${fmt(H.reduce((a,h)=>a+(+h.x.total||0),0))} د.ب</span>`:''}</div>
+    ${H.slice(0,100).map(({x,r,why})=>`<button type="button" class="rcr" data-rc="${x.id}">${x.img?`<img src="${esc(x.img)}" alt="">`:'<span class="ph0">بلا صورة</span>'}<span><b>${hl(x.vendor||'فاتورة')}${x.internal?' <span class="chip">إيصال داخلي</span>':''}${x.status==='rejected'?' <span class="chip">مرفوضة</span>':''}</b><small>${hl(nmT(x.by||r.by))} · ${r.no?no3('ط',r.no)+' ':''}${hl(r.title||'')}${x.date?' · '+dLabel(x.date):''}</small>${(x.items||[]).length?`<small>${hl(x.items.map(i=>i.name).join('، ').slice(0,120))}</small>`:''}<small style="color:var(--brand)">طابق: ${why.join('، ')}</small></span><span class="amt num">${fmt(x.total)}</span></button>`).join('')}</div>`}
+$('#rcQ')?.addEventListener('input',rcSearch);
+{const _r=renderReq;renderReq=function(){_r();rcSearch()}}
 
 /* ترقيم الطلبات: يرجع الأرقام ط-001… حسب الطلبات الموجودة فعلًا */
 const renList=()=>[...reqs].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)||(a.no||0)-(b.no||0));
