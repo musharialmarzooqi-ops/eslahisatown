@@ -825,7 +825,7 @@ body.rpopen{overflow:hidden}
 .rpstage{width:1280px;height:720px;position:absolute;left:50%;top:50%;transform-origin:center center;transform:translate(-50%,-50%)}
 .rpnav{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}.rpnav span{min-width:70px;text-align:center;font-weight:600}.rphint{display:none;text-align:center;font-size:13px;opacity:.6;padding-top:6px}@media (orientation:portrait) and (max-width:620px){.rphint{display:block}}
 @media (max-width:620px){.rptop .hidesm{display:none}.rptop b{font-size:13px}}
-.rpslide{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;overflow:hidden;border-radius:6px;box-shadow:0 30px 80px -30px #000}
+.rpslide{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--ink);font-family:"RB","IBM Plex Sans Arabic",Tahoma,sans-serif;overflow:hidden;border-radius:6px;box-shadow:0 30px 80px -30px #000}
 .rpslide.on{display:flex}
 .rpslide::before{content:"";position:absolute;inset:0 auto 0 0;width:14px;background:linear-gradient(var(--rc),var(--rcd))}
 .rpslide header{display:flex;align-items:center;justify-content:space-between;padding:34px 64px 18px 56px;border-bottom:2px solid color-mix(in srgb,var(--rc) 12%,var(--line))}
@@ -5560,7 +5560,7 @@ var PS_ARTOPEN=false;
 const SLD={sec:'',y:null,t:'all',i:0};
 const RP_KEYS=[['cover','الغلاف'],['over','نظرة عامة'],['acts','الأنشطة'],['log','سجل الأنشطة'],['stu','الطلاب والحضور'],['honor','لوحة الشرف'],['follow','تحتاج متابعة'],['staff','فريق العمل'],['fin','الميزانية والمصروفات'],['terms','مقارنة الفصول'],['cmp','مقارنة القطاعات'],['sum','الخلاصة'],['end','شكراً لكم']];
 const RP_THEMES=[['green','أخضر الجمعية'],['gold','ذهبي دافئ'],['clean','أبيض بأخضر'],['night','أخضر غامق'],['light','أبيض'],['warm','كريمي'],['tint','ملوّن'],['dark','داكن']];
-const RP_FONTS=[['"Reem Kufi"','ريم كوفي'],['"El Messiri"','المسيري'],['Cairo','القاهرة'],['Tajawal','تجوال'],['"IBM Plex Sans Arabic"','بلكس']];
+const RP_FONTS=[['"RB"','خط الهوية'],['"Reem Kufi"','ريم كوفي'],['"El Messiri"','المسيري'],['Cairo','القاهرة'],['Tajawal','تجوال'],['"IBM Plex Sans Arabic"','بلكس']];
 function rpDz(){let d={};try{d=JSON.parse(localStorage.getItem('sas.rpd')||'{}')}catch{}return{theme:'green',color:'',font:RP_FONTS[0][0],logo:'both',off:[],...d}}
 function rpDzSet(o){const d={...rpDz(),...o};try{localStorage.setItem('sas.rpd',JSON.stringify(d))}catch{}return d}
 const RP_SECS=['seeds','maali'];
