@@ -960,6 +960,20 @@ body.rpopen{overflow:hidden}
 
 .attlock .panel-b{display:flex;gap:14px;align-items:flex-start}.attlock .alic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft,rgba(0,0,0,.05));color:var(--accent,currentColor)}
 #thBtn{display:none!important}
+.gsbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.gsbtn:hover{background:rgba(255,255,255,.26)}body.portal #gsBtn{display:none}
+#gs{position:fixed;inset:0;z-index:9000;background:rgba(6,30,18,.55);display:flex;justify-content:center;align-items:flex-start;padding:7vh 14px 14px}
+#gs[hidden]{display:none}
+.gsbox{width:min(640px,100%);max-height:84vh;display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);overflow:hidden}
+.gsin{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted)}
+.gsin input{flex:1;border:0;outline:0;font:inherit;font-size:17px;background:transparent;color:var(--ink,#111);min-width:0}
+#gsQ::-webkit-search-cancel-button{display:none}.gsin button{border:0;background:var(--surface-2);border-radius:99px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
+.gsres{overflow:auto;padding:6px 8px 12px}
+.gsgrp{font-size:12px;color:var(--muted);padding:10px 10px 4px;display:flex;justify-content:space-between}
+.gsit{display:flex;flex-direction:column;gap:2px;width:100%;text-align:right;border:0;background:transparent;font:inherit;padding:9px 10px;border-radius:12px;cursor:pointer;color:inherit}
+.gsit:hover,.gsit:focus-visible{background:var(--surface-2);outline:0}.gsit b{font-weight:600}.gsit span{font-size:12.5px;color:var(--muted)}
+.gsem{padding:34px 10px;text-align:center;color:var(--muted);font-size:14px}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -978,7 +992,7 @@ body.rpopen{overflow:hidden}
         <div class="org"><span id="orgName">اسم الجهة غير محدد</span> · <button class="linkbtn" data-a="brandOpen">تخصيص التصميم</button> <button class="linkbtn" data-a="settings">الإعدادات</button> <span id="meLbl"></span></div>
       </div>
     </div>
-    <div class="meta"><div class="seg" id="secSw" role="group" aria-label="القسم"></div><span id="todayLbl" class="num"></span><span id="sync" class="sync"><i></i><span>جارٍ الاتصال</span></span></div>
+    <div class="meta"><button type="button" id="gsBtn" class="gsbtn" data-a="gsOpen" aria-label="بحث شامل"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>بحث</span></button><div class="seg" id="secSw" role="group" aria-label="القسم"></div><span id="todayLbl" class="num"></span><span id="sync" class="sync"><i></i><span>جارٍ الاتصال</span></span></div>
   </div>
 </header>
 <nav class="tabs" aria-label="الأقسام"><div class="wrap" role="tablist" id="tabs"></div></nav>
@@ -5945,6 +5959,30 @@ Act.attJump=v=>{UI.att.date=v;UI.att.act='';render()};
   return `<div class="panel"><div class="panel-h"><div><h3>حضوري اليوم</h3><div class="label">ما فيه نشاط اليوم، وتسجيل الحضور يفتح بس في يوم النشاط.${n.next?' النشاط الجاي: <b>'+esc(fDate(n.next))+'</b>':''}</div></div></div></div>`}}
 
 Act.theme=()=>{};Act.themeSet=()=>{};try{localStorage.removeItem('sa-theme')}catch{}applyTheme('light');
+/* بحث شامل */
+const gsN=t=>String(t==null?'':t).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase().trim();
+function gsFind(q){const n=gsN(q);if(!n)return null;const me=ME(),ok=x=>!me.sec||!x.section||x.section===me.sec,toks=n.split(/\s+/).filter(Boolean),hit=a=>{const h=gsN(a.filter(Boolean).join(' '));return toks.every(t=>h.includes(t))};
+  const R={acts:[],stu:[],staff:[]};
+  if(can('viewAct'))R.acts=Object.entries(S.activities).map(([id,v])=>({id,...v})).filter(a=>ok(a)&&hit([a.name,a.topic,a.location,a.category,S.staff[a.supervisor]?.name])).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  if(can('viewStu'))R.stu=stuAll().filter(s=>ok(s)&&hit([s.name,s.number,s.guardian,s.guardianPhone,s.phone,s.grade]));
+  if(can('manageStaff'))R.staff=staffAll().filter(s=>ok(s)&&hit([s.name,s.role,s.phone]));
+  return R}
+function gsDraw(){const box=$('#gsRes');if(!box)return;const R=gsFind($('#gsQ').value);
+  if(!R){box.innerHTML='<div class="gsem">اكتب اسم طالب أو ولي أمر أو نشاط أو عامل أو رقم هاتف</div>';return}
+  const tot=R.acts.length+R.stu.length+R.staff.length;if(!tot){box.innerHTML='<div class="gsem">ما لقيت شي بهذا الاسم</div>';return}
+  const grp=(t,l,k,f)=>l.length?`<div class="gsgrp"><span>${t}</span><span class="num">${l.length}</span></div>`+l.slice(0,8).map(x=>`<button type="button" class="gsit" data-a="gsGo" data-v="${k}:${esc(x.id)}">${f(x)}</button>`).join('')+(l.length>8?`<div class="gsgrp"><span>و ${l.length-8} نتيجة ثانية، زد حروف في البحث</span></div>`:''):'';
+  box.innerHTML=grp('الأنشطة',R.acts,'a',a=>`<b>${esc(a.name)}${a.status==='cancel'?' (ملغي)':''}</b><span>${esc(fDay(a.date))} ${esc(fDate(a.date))}${a.location?' · '+esc(a.location):''}${S.staff[a.supervisor]?' · المشرف: '+esc(S.staff[a.supervisor].name):''}</span>`)
+   +grp('الطلاب',R.stu,'s',s=>`<b>${esc(s.name)}</b><span>${[s.grade,SECS[s.section]?.n,s.guardian&&'ولي الأمر: '+s.guardian,gPhone(s)].filter(Boolean).map(esc).join(' · ')}</span>`)
+   +grp('العاملون',R.staff,'w',s=>`<b>${esc(s.name)}</b><span>${[s.role,s.phone].filter(Boolean).map(esc).join(' · ')}</span>`)}
+function gsClose(){const g=$('#gs');if(g)g.hidden=true}
+Act.gsOpen=()=>{let g=$('#gs');if(!g){g=document.createElement('div');g.id='gs';g.hidden=true;g.innerHTML='<div class="gsbox" role="dialog" aria-label="بحث شامل"><div class="gsin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="gsQ" type="search" autocomplete="off" placeholder="ابحث في الطلاب والأنشطة والعاملين" aria-label="بحث"><button type="button" data-a="gsX">إغلاق</button></div><div class="gsres" id="gsRes"></div></div>';document.body.appendChild(g);
+  g.addEventListener('click',e=>{if(e.target===g)gsClose()});$('#gsQ').addEventListener('input',gsDraw)}
+  g.hidden=false;$('#gsQ').value='';gsDraw();setTimeout(()=>$('#gsQ').focus(),30)};
+Act.gsX=gsClose;
+Act.gsGo=v=>{const[k,id]=String(v).split(/:(.+)/);gsClose();if(k==='a')Act.editAct(id);else if(k==='s')Act.editStu(id);else if(k==='w')Act.editStaff(id)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#gs')&&!$('#gs').hidden){gsClose();return}
+  if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')&&!document.body.classList.contains('portal')){e.preventDefault();Act.gsOpen()}});
+
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
 </script>
