@@ -1152,7 +1152,7 @@ function rcSearch(){const box=$('#rcRes');if(!box)return;const q=($('#rcQ')?.val
 $('#rcQ')?.addEventListener('input',rcSearch);
 {const _r=renderReq;renderReq=function(){_r();rcSearch()}}
 
-/* تذكير يومي بالطلبات غير المغلقة: المسؤول المالي يرفع جدول التذكيرات والمؤقت (push-cron) يرسله كل يوم ٦ مساءً بتوقيت البحرين */
+/* تذكير يومي بالطلبات غير المغلقة: المسؤول المالي يرفع جدول التذكيرات والمؤقت (push-cron) يرسله كل يوم ٨ مساءً بتوقيت البحرين */
 const FR={last:''};
 function frBuild(){const now=Date.now(),DAY=864e5,bh=t=>new Date(t+3*36e5).toISOString().slice(0,10),at=(d,h)=>Date.parse(d+'T'+String(h).padStart(2,'0')+':00:00+03:00'),nx=(d,n)=>bh(Date.parse(d+'T12:00:00+03:00')+n*DAY),td=bh(now),items=[];
   const firstOk=(since,h)=>{const a=now<at(td,h)?td:nx(td,1);return since&&since>=a?since:a};
@@ -1164,10 +1164,10 @@ function frBuild(){const now=Date.now(),DAY=864e5,bh=t=>new Date(t+3*36e5).toISO
     else if(st==='draft'){title='تذكير: '+kind+' ما انغلق';body=`${t} — بانتظار فواتيرك، ارفعها وقدّم الطلب`}
     else{title='تذكير: لم تستلم مبلغ طلبك';body=`اعتُمد ${t} — استلم المبلغ من المسؤول المالي`}
     const to=r.by===me?['fin_admin']:[pnWhoOf(r.by)];
-    for(let k=0,d=firstOk(since,18);k<21;k++,d=nx(d,1))items.push({id:`fin-rem-${r.id}-${d}`,at:at(d,18),exp:at(d,18)+8*36e5,to,title,body,url:'/finance/'})}
+    for(let k=0,d=firstOk(since,20);k<21;k++,d=nx(d,1))items.push({id:`fin-rem-${r.id}-${d}`,at:at(d,20),exp:at(d,20)+8*36e5,to,title,body,url:'/finance/'})}
   const wait=reqs.filter(r=>r.status==='pending').length,rev=reqs.filter(r=>r.status==='review').length;
   if(wait||rev){const parts=[wait&&`${wait} بانتظار الاعتماد`,rev&&`${rev} طلب إغلاق/استرداد عندك`].filter(Boolean).join(' · ');
-    for(let k=0,d=firstOk('',9);k<21;k++,d=nx(d,1))items.push({id:`fin-adm-${d}`,at:at(d,9),exp:at(d,9)+8*36e5,to:['fin_admin'],title:'طلبات مالية بانتظارك',body:parts,url:'/finance/'})}
+    for(let k=0,d=firstOk('',20);k<21;k++,d=nx(d,1))items.push({id:`fin-adm-${d}`,at:at(d,20),exp:at(d,20)+8*36e5,to:['fin_admin'],title:'طلبات مالية بانتظارك',body:parts,url:'/finance/'})}
   return items}
 async function frSync(){if(!realAdmin||!ready||!B?.tok||!reqs||!reqs.length)return;const items=frBuild(),sig=JSON.stringify(items.map(i=>i.id+'|'+i.body));if(sig===FR.last)return;const r=await pnPost({op:'finplan',items});if(r?.ok)FR.last=sig}
 setTimeout(frSync,15000);setInterval(frSync,45000);
