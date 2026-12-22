@@ -107,17 +107,26 @@ export async function sendTo(who, msg, extraSubs = []) {
 }
 
 // جدول التذكيرات: الموقع يحسبه من البيانات ويرفعه، والمؤقت يرسل اللي حان وقته مرة وحدة بس
+const cleanPlan = (items) => (Array.isArray(items) ? items : []).slice(0, 3000).filter((i) => i && i.id && +i.at && Array.isArray(i.to)).map((i) => ({
+  id: String(i.id).slice(0, 160), at: +i.at, exp: +i.exp || +i.at + 3 * 3600e3, to: i.to.slice(0, 60).map(String),
+  title: String(i.title || "").slice(0, 120), body: String(i.body || "").slice(0, 900), url: String(i.url || "/").slice(0, 200),
+}));
 export async function savePlan(items) {
-  const clean = (Array.isArray(items) ? items : []).slice(0, 3000).filter((i) => i && i.id && +i.at && Array.isArray(i.to)).map((i) => ({
-    id: String(i.id).slice(0, 160), at: +i.at, exp: +i.exp || +i.at + 3 * 3600e3, to: i.to.slice(0, 60).map(String),
-    title: String(i.title || "").slice(0, 120), body: String(i.body || "").slice(0, 900), url: String(i.url || "/").slice(0, 200),
-  }));
+  const clean = cleanPlan(items);
   await store().setJSON("plan", { items: clean, at: Date.now() });
+  return clean.length;
+}
+// تذكيرات المالية اليومية (الطلبات غير المغلقة): جدول منفصل يرفعه المسؤول المالي بس، عشان ما يمسحه جدول العمل الطلابي
+export async function saveFinPlan(items) {
+  const clean = cleanPlan(items).slice(0, 600);
+  await store().setJSON("finplan", { items: clean, at: Date.now() });
   return clean.length;
 }
 export async function runDue(now = Date.now()) {
   const st = store();
-  const plan = (await st.get("plan", { type: "json" })) || { items: [] };
+  const plan0 = (await st.get("plan", { type: "json" })) || { items: [] };
+  const fplan = (await st.get("finplan", { type: "json" })) || { items: [] };
+  const plan = { items: [...plan0.items, ...fplan.items] };
   const sent = (await st.get("sent", { type: "json" })) || {};
   const due = plan.items.filter((i) => i.at <= now && now < i.exp && !sent[i.id]);
   let n = 0;

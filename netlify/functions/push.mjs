@@ -1,7 +1,7 @@
 // إشعارات الجوال (Web Push) — دالة Netlify مجانية بدون أي خدمة مدفوعة.
 // كل العمليات (عدا جلب المفتاح العام) تتطلب رمز دخول Firebase صالح لعامل أو إداري.
 import { verifyFinAdmin } from "../lib/fin-core.mjs";
-import { vapidKeys, verifyToken, putSub, sendTo, expandTo, savePlan, PID } from "../lib/push-core.mjs";
+import { vapidKeys, verifyToken, putSub, sendTo, expandTo, savePlan, saveFinPlan, PID } from "../lib/push-core.mjs";
 export { encryptPayload, vapidAuth } from "../lib/push-core.mjs";
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8" } });
@@ -26,6 +26,11 @@ export default async (req) => {
   if (body.op === "sub" && who0 === "fin_admin") {
     if (!(await verifyFinAdmin(body.token))) return json({ error: "auth" }, 401);
     return json({ ok: await putSub(who0, body.sub) });
+  }
+  // جدول تذكيرات المالية اليومية: بس المسؤول المالي يرفعه
+  if (body.op === "finplan") {
+    if (!(await verifyFinAdmin(body.token))) return json({ error: "auth" }, 401);
+    return json({ ok: true, n: await saveFinPlan(body.items) });
   }
   const student = await verifyToken(body.token);
   if (!student && !(body.op === "send" && (await verifyFinAdmin(body.token)))) return json({ error: "auth" }, 401);
