@@ -997,7 +997,7 @@ body.rpopen{overflow:hidden}
 .fol-iw{position:absolute;left:0;top:0;height:100%;width:50%;overflow:hidden}
 .fol-sl{position:absolute;inset-inline:0;display:flex;align-items:center;justify-content:center}
 .fol-im{position:relative;overflow:hidden;border-radius:16px;aspect-ratio:4/5;cursor:pointer}.fol-im:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#0002,transparent)}
-.fol-im svg{position:absolute;inset:0;width:100%;height:100%;opacity:.18}
+.fol-im.hasp:after{background:none}.fol-im svg{position:absolute;inset:0;width:100%;height:100%;opacity:.18}
 .fol-ring{position:absolute;left:0;top:0;width:76px;height:76px;margin:-38px;border:1px solid #fff9;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;mix-blend-mode:difference;pointer-events:none;z-index:20;opacity:0;transition:opacity .26s}
 .fol-dt{position:absolute;inset:0;z-index:30}.fol-dt[hidden]{display:none}.fol-sc{position:absolute;inset:0;background:inherit;background:var(--surface,#fff)}
 .fol-L{position:absolute;right:0;top:0;height:100%;width:calc(55% - 30px);padding:44px 56px;display:flex;flex-direction:column;gap:20px;overflow:auto}
@@ -1083,7 +1083,7 @@ const S={activities:{},staff:{},students:{},attendance:{},settings:{},branding:{
 const UI={tab:store.get('sas.tab')||'home',sec:store.get('sas.sec')||'',center:store.get('sas.center')||'',week:weekStart(today()),actView:guessTerm(today()),actQ:'',staffQ:'',stuQ:'',stuGrade:'',
   att:{group:'students',date:today(),act:'',grade:''},
   rep:{group:'students',from:addDays(today(),-29),to:today(),grade:''}};
-if(!['home','acts','gal','cal','staff','students','att','reports','stats','fin'].includes(UI.tab))UI.tab='home';
+if(!['home','acts','cal','staff','students','att','reports','stats','fin'].includes(UI.tab))UI.tab='home';
 UI.fin={y:null,t:'all',type:'all'};
 UI.cal={m:today().slice(0,7),sel:today()};
 UI.st={y:null,t:'all'};UI.reg=null;
@@ -1168,11 +1168,11 @@ const NEED={newAct:'addAct',newStu:'manageStu',importOpen:'manageStu',newStaff:'
   settings:'settings',brandOpen:'brand',newMyAct:'addAct',prep:'viewAct',prSave:'tasks',prAdd:'tasks',prDel:'tasks',prExp:'finance',backup:'brand',newEv:'manageEvents',fin:'finance',finAdd:'finance',finEdit:'finance',finDel:'finance',finReimb:'finance',finBudget:'setBudget',termBudget:'setBudget',allocSave:'setBudget',exportFin:'finance',regDel:'manageStu',regDelYes:'manageStu',tasks:'tasks',tasksForm:'tasks',poster:'poster',posterForm:'poster',waAnn:'groups',waAnnForm:'groups',waStu:'parents',waAbsAll:'parents',waAbsHome:'parents',hubIndiv:'parents',
   rsvp:'tasks',agSave:'agenda',agAdd:'agenda',agDel:'agenda',agMove:'agenda',agSort:'agenda',agStaff:'agenda',tkSave:'tasks',tkAdd:'tasks',tkDel:'tasks',tkStaff:'tasks',attDel:'delete',askDel:'delete',yesDel:'delete',
   exportCsv:'reports',exportStats:'reports',hubLink:'settings',goAtt:'stuAtt',attAll:'stuAtt',mark:'stuAtt'};
-const TAB_NEED={home:'tasks',acts:'viewAct',gal:'viewAct',cal:'viewAct',fin:'finance',staff:'manageStaff',students:'viewStu',att:'stuAtt',reports:'reports',stats:'reports',me:null};
+const TAB_NEED={home:'tasks',acts:'viewAct',cal:'viewAct',fin:'finance',staff:'manageStaff',students:'viewStu',att:'stuAtt',reports:'reports',stats:'reports',me:null};
 function mySupActs(){const m=ME();return m.sid?Object.entries(S.activities).map(([id,v])=>({id,...v})).filter(a=>a.supervisor===m.sid).sort((a,b)=>a.date.localeCompare(b.date)):[]}
 function tabsFor(){const m=ME();const t=TABS.filter(([k])=>(!TAB_NEED[k]||can(TAB_NEED[k]))&&(k!=='wahat'||UI.sec==='wahat')).sort((a,b)=>(b[0]==='wahat')-(a[0]==='wahat'));if(!m.sid)return t;const sup=m.role==='supervisor'||mySupActs().length;return[['me','صفحتي'],...(sup?[['myact','نشاطي']]:[]),...t]}
 function permCss(){return Object.entries(NEED).filter(([,c])=>!can(c)).map(([a])=>`[data-a="${a}"]:not([data-own])`).join(',')+(Object.values(NEED).some(c=>!can(c))?'{display:none!important}':'')+(can('staffAtt')?'':'[data-a="attGroup"][data-v="staff"]{display:none!important}')}
-const TABS=[['home','الرئيسية'],['acts','جدول الأنشطة'],['gal','معرض الأنشطة'],['cal','التقويم'],['staff','العاملون'],['students','الطلاب وأولياء الأمور'],['att','تسجيل الحضور'],['reports','التقارير'],['stats','الإحصائيات'],['fin','المالية']];
+const TABS=[['home','الرئيسية'],['acts','جدول الأنشطة'],['cal','التقويم'],['staff','العاملون'],['students','الطلاب وأولياء الأمور'],['att','تسجيل الحضور'],['reports','التقارير'],['stats','الإحصائيات'],['fin','المالية']];
 const ro=()=>'';
 
 function vHome(){
@@ -1323,7 +1323,7 @@ function vActs(){
   }
   const cnt=k=>acts.filter(a=>termOf(a)===k).length;
   return `<section class="sec"><div class="head"><div><h2>جدول الأنشطة</h2><p>${isWeek?'عرض أسبوعي لكل الأنشطة':`أنشطة ${TERMS[term]} مرتبة حسب التاريخ`}</p></div>
-  <div class="toolbar"><button class="btn ${isWeek?'primary':''}" data-a="actView" data-v="week">العرض الأسبوعي</button><button class="btn" data-a="monthPoster">🗓️ بوست أنشطة الشهر</button><button class="btn primary" data-a="newAct" ${ro()}>+ نشاط جديد</button></div></div>
+  <div class="toolbar"><button class="btn ${isWeek?'primary':''}" data-a="actView" data-v="week">العرض الأسبوعي</button><button class="btn" data-a="actGal" data-v="1">معرض الأنشطة</button><button class="btn" data-a="monthPoster">🗓️ بوست أنشطة الشهر</button><button class="btn primary" data-a="newAct" ${ro()}>+ نشاط جديد</button></div></div>
   <div class="termstrip" role="tablist" aria-label="الفصول الدراسية">${Object.entries(TERMS).map(([k,l])=>`<button role="tab" class="termtab ${UI.actView===k?'on':''}" aria-selected="${UI.actView===k}" data-a="actView" data-v="${k}"><b>${l}</b><span class="num">${cnt(k)} نشاط${k===curTerm()?' · الحالي':''}</span></button>`).join('')}</div>
   ${body}</section>`}
 
@@ -6028,13 +6028,21 @@ function folItems(){const t=today();let l=actList().filter(a=>a.name&&(!a.date||
   const up=l.filter(a=>a.date>=t),pa=l.filter(a=>a.date<t).reverse();l=[...up,...pa].slice(0,14);return l}
 const folCol=a=>a.section==='maali'?['#b39759','#6e5a28']:a.section==='seeds'?['#008a4b','#0b5d37']:['#0b5d37','#073d25'];
 const FOL_SVG='<svg viewBox="0 0 100 125" aria-hidden="true"><path d="M12 104Q50 6 88 104" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="50" cy="42" r="12" fill="#fff"/><path d="M30 110h40" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+const FOLP={};
+async function folPoster(a){try{const po=a.posterOpt||{},key=a.id+'|'+JSON.stringify([po,a.posterTx,a.name,a.date,a.start,a.location,a.topic,(S.pimg[a.id+'_bg']||{}).data?.length,(S.pimg[a.id+'_med']||{}).data?.length]);if(FOLP[key])return FOLP[key];
+  const o={kind:'announce',txk:{},size:'post',style:'bold',layout:'classic',pal:'sec',c1:'#00833f',font:'',ts:100,pat:'1',frame:'1',logos:'both',ov:55,bg:null,notes:'1',icon:catIcon(a),mid:'icon',shape:'circle',...PS_NEW,...((S.settings.main||{}).psDef||{}),...po,medImg:null,tx:{...(a.posterTx||{})}};
+  const bg=S.pimg[a.id+'_bg'],md=S.pimg[a.id+'_med'];if(bg&&bg.data)o.bg=await urlImg(bg.data);if(md&&md.data)o.medImg=await urlImg(md.data);
+  if(o.mid==='img'&&!o.medImg)o.mid='icon';if(o.style==='photo'&&!o.bg)o.style='bold';
+  const c=await drawPoster({...a},o),w=640,h=Math.round(c.height*w/c.width),k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(c,0,0,w,h);
+  return FOLP[key]=k.toDataURL('image/jpeg',.85)}catch(e){console.error('folPoster',e);return null}}
 function vGal(){return '<div id="folHost" class="folhost"></div>'}
-VIEWS.gal=vGal;
+{const _va=VIEWS.acts;VIEWS.acts=function(){if(!UI.actGal)return _va.apply(this,arguments);return `<section class="sec"><div class="head"><div><h2>معرض الأنشطة</h2><p>بوستات الأنشطة القادمة والأخيرة. اضغط أي نشاط لعرضه.</p></div><div class="toolbar"><button class="btn" data-a="actGal" data-v="0">→ جدول الأنشطة</button></div></div>${vGal()}</section>`}}
+NEED.actGal='viewAct';Object.assign(Act,{actGal:v=>{UI.actGal=v==='1';render()}});
 function folMount(){
-  if(UI.tab!=='gal'){if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}return}
+  if(UI.tab!=='acts'||!UI.actGal){if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}return}
   const host=document.getElementById('folHost');if(!host)return;
   const base=folItems();if(base.length<2){host.innerHTML='<div class="empty" style="padding-block:80px">ما فيه أنشطة تنعرض هنا بعد. أضف نشاط من «جدول الأنشطة».</div>';return}
-  const top=host.getBoundingClientRect().top+scrollY,H=innerWidth<768?Math.round(innerHeight*.9):Math.max(520,innerHeight-Math.max(0,top-scrollY)-12);
+  const top=host.getBoundingClientRect().top+scrollY,H=innerWidth<768?Math.round(innerHeight*.9):Math.max(560,innerHeight-90);
   const key=base.map(a=>a.id+a.name+a.date+(a.section||'')).join('|')+'|'+innerWidth+'x'+H;
   host.style.height=H+'px';
   if(FOL.root&&FOL.key===key){host.appendChild(FOL.root);if(!FOL.raf)FOL.go();return}
@@ -6085,7 +6093,7 @@ function folBuild(host,base,H,key){
     (function s(){if(!navg)return;const t=Math.min((performance.now()-tt0)/du,1),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;let x=p0+d*e;while(x<PMIN)x+=N;while(x>=PMAX)x-=N;pos=tgt=x;if(t<1)requestAnimationFrame(s);else{navg=0;requestAnimationFrame(()=>openD(Math.round(pos)))}})()}
   function openD(i){det=1;const a=A[i%N],c=folCol(a),sl=SLT[i],h3=TR[i].firstChild;
     src={i,im:sl.getBoundingClientRect(),t:h3.getBoundingClientRect()};sl.style.visibility='hidden';h3.style.visibility='hidden';
-    h2.textContent=a.name;di.style.background=`linear-gradient(150deg,${c[0]},${c[1]})`;di.innerHTML=FOL_SVG;
+    h2.textContent=a.name;if(a.__pu){di.style.background=`url(${a.__pu}) center/cover`;di.innerHTML=''}else{di.style.background=`linear-gradient(150deg,${c[0]},${c[1]})`;di.innerHTML=FOL_SVG}
     q('.fol-sm').textContent=a.topic||a.desc||a.notes||(a.category?'نشاط '+a.category:'نشاط ضمن برنامج الجمعية')+(a.location?' في '+a.location:'');
     const sup=S.staff[a.supervisor]?.name;
     q('.fol-g').innerHTML=[['القسم',a.section&&SECS[a.section]?SECS[a.section].n:'مشترك'],['التاريخ',a.date?fFull(a.date):'—'],['الوقت',a.start?a.start+(a.end?' – '+a.end:''):'طوال اليوم'],['المكان',a.location||'—'],['المشرف',sup||'—'],['الفئة',a.category||'—']].map(([k,x])=>`<div><small>${k}</small>${esc(x)}</div>`).join('');
@@ -6106,9 +6114,11 @@ function folBuild(host,base,H,key){
   q('.fol-x').onclick=closeD;q('.fol-bk').onclick=closeD;q('.fol-sc').onclick=closeD;
   root.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.isConnected)closeD()});
   [ts,is].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(28px)',filter:'blur(14px)'},{opacity:1,transform:'none',filter:'none'}],{duration:900,delay:i*60,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
-  FOL.root=root;FOL.key=key;FOL.go()}
+  FOL.root=root;FOL.key=key;FOL.go();
+  (async()=>{const seen=new Set();for(const a of A){if(seen.has(a.id))continue;seen.add(a.id);if(FOL.root!==root)return;const u=await folPoster(a);if(!u||FOL.root!==root)continue;
+    A.forEach((x,k)=>{if(x.id!==a.id)return;x.__pu=u;for(let c=0;c<C;c++){const el=SLT[c*N+k];if(el){el.style.background=`url(${u}) center/cover`;el.classList.add('hasp');const sv=el.querySelector('svg');if(sv)sv.remove()}}})}})();}
 {const _r=render;render=function(){_r.apply(this,arguments);try{folMount()}catch(e){console.error(e)}}}
-{let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(UI.tab==='gal')render()},250)})}
+{let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(UI.tab==='acts'&&UI.actGal)render()},250)})}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
