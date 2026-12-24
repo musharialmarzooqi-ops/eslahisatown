@@ -2423,7 +2423,7 @@ function vCal(){const[y,m]=UI.cal.m.split('-').map(Number),first=new Date(y,m-1,
   const up=evList().filter(e=>e.date>=t&&!e.done).slice(0,6);
   return `<section class="sec"><div class="head"><div><h2>التقويم</h2><p>الأنشطة والاجتماعات والمهام والمواعيد وحلقات الواحات في مكان واحد.</p></div>
     <div class="toolbar"><button class="btn sm" data-a="calNav" data-v="-1" aria-label="الشهر السابق">→</button><b class="calm">${esc(fmt(UI.cal.m+'-01',{month:'long',year:'numeric'}))}</b><button class="btn sm" data-a="calNav" data-v="1" aria-label="الشهر التالي">←</button><button class="btn sm" data-a="calNav" data-v="0">اليوم</button>
-    <button class="btn primary" data-a="newEv">+ إضافة موعد</button></div></div>
+    <button class="btn" data-a="actGal" data-v="1">معرض الأنشطة</button><button class="btn primary" data-a="newEv">+ إضافة موعد</button></div></div>
   <div class="legend calleg"><span><i class="cdot ca sec-seeds"></i>نشاط البذور</span><span><i class="cdot ca sec-maali"></i>نشاط المعالي</span><span><i class="cdot ca sec-wahat"></i>نشاط الواحات</span><span><i class="cdot ca sec-all"></i>نشاط مشترك</span><span><i class="cdot ce t-halaqa"></i>حلقات الواحات</span>${Object.entries(EVT).map(([k,v])=>`<span><i class="cdot ce t-${k}"></i>${v.l}</span>`).join('')}</div>
   <div class="calgrid panel"><div class="calhead">${['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map(d=>`<span>${d}</span>`).join('')}</div>
     <div class="caldays">${rows.map(d=>{const its=calItems(d),inM=+d.slice(5,7)===m;return `<div class="cday ${inM?'':'out'} ${d===t?'today':''} ${d===sel?'sel':''}" data-a="calSel" data-v="${d}" role="button" tabindex="0" aria-label="${esc(fFull(d))}">
@@ -6024,11 +6024,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#gs')&&!$('#gs')
 
 /* ---------- معرض الأنشطة (Folio) ---------- */
 const FOL={root:null,key:'',raf:0,pos:0,tgt:0,ent:false};
-function folItems(){const t=today();let l=actList().filter(a=>a.name&&(!a.date||ayOf(a.date)===actY()));
+function folItems(){const t=today();let l=actList().filter(a=>a.name&&(UI.tab==='cal'?(a.date||'').startsWith(UI.cal.m):(!a.date||ayOf(a.date)===actY())));
   const up=l.filter(a=>a.date>=t),pa=l.filter(a=>a.date<t).reverse();l=[...up,...pa].slice(0,14);return l}
 const folCol=a=>a.section==='maali'?['#b39759','#6e5a28']:a.section==='seeds'?['#008a4b','#0b5d37']:['#0b5d37','#073d25'];
 const FOL_SVG='<svg viewBox="0 0 100 125" aria-hidden="true"><path d="M12 104Q50 6 88 104" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="50" cy="42" r="12" fill="#fff"/><path d="M30 110h40" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
-const FOLP={};
+const FOLP={};const folOn=()=>UI.tab==='acts'&&UI.actsGal||UI.tab==='cal'&&UI.calGal;
 async function folPoster(a){try{const po=a.posterOpt||{},key=a.id+'|'+JSON.stringify([po,a.posterTx,a.name,a.date,a.start,a.location,a.topic,(S.pimg[a.id+'_bg']||{}).data?.length,(S.pimg[a.id+'_med']||{}).data?.length]);if(FOLP[key])return FOLP[key];
   const o={kind:'announce',txk:{},size:'post',style:'bold',layout:'classic',pal:'sec',c1:'#00833f',font:'',ts:100,pat:'1',frame:'1',logos:'both',ov:55,bg:null,notes:'1',icon:catIcon(a),mid:'icon',shape:'circle',...PS_NEW,...((S.settings.main||{}).psDef||{}),...po,medImg:null,tx:{...(a.posterTx||{})}};
   const bg=S.pimg[a.id+'_bg'],md=S.pimg[a.id+'_med'];if(bg&&bg.data)o.bg=await urlImg(bg.data);if(md&&md.data)o.medImg=await urlImg(md.data);
@@ -6036,12 +6036,12 @@ async function folPoster(a){try{const po=a.posterOpt||{},key=a.id+'|'+JSON.strin
   const c=await drawPoster({...a},o),w=640,h=Math.round(c.height*w/c.width),k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(c,0,0,w,h);
   return FOLP[key]=k.toDataURL('image/jpeg',.85)}catch(e){console.error('folPoster',e);return null}}
 function vGal(){return '<div id="folHost" class="folhost"></div>'}
-{const _va=VIEWS.acts;VIEWS.acts=function(){if(!UI.actGal)return _va.apply(this,arguments);return `<section class="sec"><div class="head"><div><h2>معرض الأنشطة</h2><p>بوستات الأنشطة القادمة والأخيرة. اضغط أي نشاط لعرضه.</p></div><div class="toolbar"><button class="btn" data-a="actGal" data-v="0">→ جدول الأنشطة</button></div></div>${vGal()}</section>`}}
-NEED.actGal='viewAct';Object.assign(Act,{actGal:v=>{UI.actGal=v==='1';render()}});
+{const gl=(k,back)=>{const _v=VIEWS[k];VIEWS[k]=function(){const g=UI[k+'Gal'];if(!g)return _v.apply(this,arguments);return `<section class="sec"><div class="head"><div><h2>معرض الأنشطة</h2><p>${k==='cal'?'بوستات أنشطة '+esc(fmt(UI.cal.m+'-01',{month:'long',year:'numeric'}))+'.':'بوستات الأنشطة القادمة والأخيرة.'} اضغط أي نشاط لعرضه.</p></div><div class="toolbar">${k==='cal'?'<button class="btn sm" data-a="calNav" data-v="-1" aria-label="الشهر السابق">→</button><button class="btn sm" data-a="calNav" data-v="1" aria-label="الشهر التالي">←</button>':''}<button class="btn" data-a="actGal" data-v="0">→ ${back}</button></div></div>${vGal()}</section>`}};gl('acts','جدول الأنشطة');gl('cal','التقويم')}
+NEED.actGal='viewAct';Object.assign(Act,{actGal:v=>{UI[UI.tab==='cal'?'calGal':'actsGal']=v==='1';render()}});
 function folMount(){
-  if(UI.tab!=='acts'||!UI.actGal){if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}return}
+  if(!folOn()){if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}return}
   const host=document.getElementById('folHost');if(!host)return;
-  const base=folItems();if(base.length<2){host.innerHTML='<div class="empty" style="padding-block:80px">ما فيه أنشطة تنعرض هنا بعد. أضف نشاط من «جدول الأنشطة».</div>';return}
+  const base=folItems();if(base.length<2){host.innerHTML='<div class="empty" style="padding-block:80px">ما فيه أنشطة كافية تنعرض هنا'+(UI.tab==='cal'?' في هذا الشهر':'')+'. أضف نشاط من «جدول الأنشطة».</div>';return}
   const top=host.getBoundingClientRect().top+scrollY,H=innerWidth<768?Math.round(innerHeight*.9):Math.max(560,innerHeight-90);
   const key=base.map(a=>a.id+a.name+a.date+(a.section||'')).join('|')+'|'+innerWidth+'x'+H;
   host.style.height=H+'px';
@@ -6118,7 +6118,7 @@ function folBuild(host,base,H,key){
   (async()=>{const seen=new Set();for(const a of A){if(seen.has(a.id))continue;seen.add(a.id);if(FOL.root!==root)return;const u=await folPoster(a);if(!u||FOL.root!==root)continue;
     A.forEach((x,k)=>{if(x.id!==a.id)return;x.__pu=u;for(let c=0;c<C;c++){const el=SLT[c*N+k];if(el){el.style.background=`url(${u}) center/cover`;el.classList.add('hasp');const sv=el.querySelector('svg');if(sv)sv.remove()}}})}})();}
 {const _r=render;render=function(){_r.apply(this,arguments);try{folMount()}catch(e){console.error(e)}}}
-{let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(UI.tab==='acts'&&UI.actGal)render()},250)})}
+{let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(folOn())render()},250)})}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
