@@ -988,6 +988,28 @@ body.rpopen{overflow:hidden}
 .rpdeck.th-night .rpnames span{background:#3a2e12;color:#f3d48a}.rpdeck.th-night .rprank.bad li::before{background:#3b1d1c;color:#ffb3ad}
 .rpth.th-green{background:#008a4b}.rpth.th-gold{background:#b39759}.rpth.th-clean{background:#fff;box-shadow:inset 0 -5px 0 #008a4b}.rpth.th-night{background:#0b2a1b}
 
+.folhost{position:relative;min-height:520px}
+.fol{position:absolute;inset:0;overflow:hidden;border-radius:20px;border:1px solid var(--line)}
+.fol-cnt{position:absolute;left:24px;top:24px;z-index:10;font:500 10px monospace;letter-spacing:.25em;color:#9a9a92;display:flex;gap:12px;align-items:center;direction:ltr;pointer-events:none}.fol-cnt i{width:32px;height:1px;background:#0004}
+.fol-tw{position:absolute;right:0;top:calc(var(--v)*10);height:calc(var(--v)*80);width:50%;z-index:1;overflow:hidden;-webkit-mask:linear-gradient(transparent 0,#000 20px,#000 calc(100% - 20px),transparent);mask:linear-gradient(transparent 0,#000 20px,#000 calc(100% - 20px),transparent)}
+.fol-ts,.fol-is{position:absolute;inset:0 0 auto;will-change:transform}
+.fol-tr{display:flex;align-items:center;gap:16px;cursor:pointer;padding-inline:8%}.fol-tr h3{line-height:1;letter-spacing:-.015em;white-space:nowrap;font-weight:inherit;margin:0}.fol-tr span{font-size:12px;white-space:nowrap}
+.fol-iw{position:absolute;left:0;top:0;height:100%;width:50%;overflow:hidden}
+.fol-sl{position:absolute;inset-inline:0;display:flex;align-items:center;justify-content:center}
+.fol-im{position:relative;overflow:hidden;border-radius:16px;aspect-ratio:4/5;cursor:pointer}.fol-im:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#0002,transparent)}
+.fol-im svg{position:absolute;inset:0;width:100%;height:100%;opacity:.18}
+.fol-ring{position:absolute;left:0;top:0;width:76px;height:76px;margin:-38px;border:1px solid #fff9;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;mix-blend-mode:difference;pointer-events:none;z-index:20;opacity:0;transition:opacity .26s}
+.fol-dt{position:absolute;inset:0;z-index:30}.fol-dt[hidden]{display:none}.fol-sc{position:absolute;inset:0;background:inherit;background:var(--surface,#fff)}
+.fol-L{position:absolute;right:0;top:0;height:100%;width:calc(55% - 30px);padding:44px 56px;display:flex;flex-direction:column;gap:20px;overflow:auto}
+.fol-h2{font-size:clamp(2rem,7dvh,4.4rem);line-height:1;letter-spacing:-.015em;font-weight:620;white-space:nowrap;transform-origin:top right;visibility:hidden;margin:0}
+.fol-sm{max-width:480px;line-height:1.9;color:#555;margin:0}.fol-g{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:420px;font-size:13px}.fol-g small{color:#9a9a92;display:block}
+.fol-bk{border:0;background:0;color:#9a9a92;font:inherit;cursor:pointer;width:max-content;padding:0}.fol-cta{margin-top:auto}
+.fol-R{position:absolute;left:24px;top:24px;bottom:24px;aspect-ratio:4/5}.fol-R .fol-im{height:100%;width:100%;transform-origin:top left;visibility:hidden}
+.fol-x{position:absolute;top:-8px;left:-8px;width:40px;height:40px;border-radius:50%;border:0;background:#0a0a0a;color:#fff;z-index:3;cursor:pointer}
+.fol.mob .fol-tw{width:100%;top:0;height:50%}.fol.mob .fol-iw{top:50%;height:50%;width:100%;-webkit-mask:linear-gradient(transparent,#000 20px,#000 calc(100% - 20px),transparent);mask:linear-gradient(transparent,#000 20px,#000 calc(100% - 20px),transparent)}
+.fol.mob .fol-tr{justify-content:center;padding-inline:4%}.fol.mob .fol-tr span{display:none}
+.fol.mob .fol-h2{font-size:calc(var(--v)*3.2);white-space:normal;overflow-wrap:anywhere}.fol.mob .fol-dt{overflow:auto}.fol.mob .fol-L{position:relative;width:100%;padding:24px;height:auto;overflow:visible}.fol.mob .fol-R{position:relative;left:auto;top:auto;bottom:auto;width:calc(100% - 48px);margin:0 24px 32px;aspect-ratio:4/5}.fol.mob .fol-cta{margin-top:0}
+
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -1061,7 +1083,7 @@ const S={activities:{},staff:{},students:{},attendance:{},settings:{},branding:{
 const UI={tab:store.get('sas.tab')||'home',sec:store.get('sas.sec')||'',center:store.get('sas.center')||'',week:weekStart(today()),actView:guessTerm(today()),actQ:'',staffQ:'',stuQ:'',stuGrade:'',
   att:{group:'students',date:today(),act:'',grade:''},
   rep:{group:'students',from:addDays(today(),-29),to:today(),grade:''}};
-if(!['home','acts','cal','staff','students','att','reports','stats','fin'].includes(UI.tab))UI.tab='home';
+if(!['home','acts','gal','cal','staff','students','att','reports','stats','fin'].includes(UI.tab))UI.tab='home';
 UI.fin={y:null,t:'all',type:'all'};
 UI.cal={m:today().slice(0,7),sel:today()};
 UI.st={y:null,t:'all'};UI.reg=null;
@@ -1146,11 +1168,11 @@ const NEED={newAct:'addAct',newStu:'manageStu',importOpen:'manageStu',newStaff:'
   settings:'settings',brandOpen:'brand',newMyAct:'addAct',prep:'viewAct',prSave:'tasks',prAdd:'tasks',prDel:'tasks',prExp:'finance',backup:'brand',newEv:'manageEvents',fin:'finance',finAdd:'finance',finEdit:'finance',finDel:'finance',finReimb:'finance',finBudget:'setBudget',termBudget:'setBudget',allocSave:'setBudget',exportFin:'finance',regDel:'manageStu',regDelYes:'manageStu',tasks:'tasks',tasksForm:'tasks',poster:'poster',posterForm:'poster',waAnn:'groups',waAnnForm:'groups',waStu:'parents',waAbsAll:'parents',waAbsHome:'parents',hubIndiv:'parents',
   rsvp:'tasks',agSave:'agenda',agAdd:'agenda',agDel:'agenda',agMove:'agenda',agSort:'agenda',agStaff:'agenda',tkSave:'tasks',tkAdd:'tasks',tkDel:'tasks',tkStaff:'tasks',attDel:'delete',askDel:'delete',yesDel:'delete',
   exportCsv:'reports',exportStats:'reports',hubLink:'settings',goAtt:'stuAtt',attAll:'stuAtt',mark:'stuAtt'};
-const TAB_NEED={home:'tasks',acts:'viewAct',cal:'viewAct',fin:'finance',staff:'manageStaff',students:'viewStu',att:'stuAtt',reports:'reports',stats:'reports',me:null};
+const TAB_NEED={home:'tasks',acts:'viewAct',gal:'viewAct',cal:'viewAct',fin:'finance',staff:'manageStaff',students:'viewStu',att:'stuAtt',reports:'reports',stats:'reports',me:null};
 function mySupActs(){const m=ME();return m.sid?Object.entries(S.activities).map(([id,v])=>({id,...v})).filter(a=>a.supervisor===m.sid).sort((a,b)=>a.date.localeCompare(b.date)):[]}
 function tabsFor(){const m=ME();const t=TABS.filter(([k])=>(!TAB_NEED[k]||can(TAB_NEED[k]))&&(k!=='wahat'||UI.sec==='wahat')).sort((a,b)=>(b[0]==='wahat')-(a[0]==='wahat'));if(!m.sid)return t;const sup=m.role==='supervisor'||mySupActs().length;return[['me','صفحتي'],...(sup?[['myact','نشاطي']]:[]),...t]}
 function permCss(){return Object.entries(NEED).filter(([,c])=>!can(c)).map(([a])=>`[data-a="${a}"]:not([data-own])`).join(',')+(Object.values(NEED).some(c=>!can(c))?'{display:none!important}':'')+(can('staffAtt')?'':'[data-a="attGroup"][data-v="staff"]{display:none!important}')}
-const TABS=[['home','الرئيسية'],['acts','جدول الأنشطة'],['cal','التقويم'],['staff','العاملون'],['students','الطلاب وأولياء الأمور'],['att','تسجيل الحضور'],['reports','التقارير'],['stats','الإحصائيات'],['fin','المالية']];
+const TABS=[['home','الرئيسية'],['acts','جدول الأنشطة'],['gal','معرض الأنشطة'],['cal','التقويم'],['staff','العاملون'],['students','الطلاب وأولياء الأمور'],['att','تسجيل الحضور'],['reports','التقارير'],['stats','الإحصائيات'],['fin','المالية']];
 const ro=()=>'';
 
 function vHome(){
@@ -5999,6 +6021,94 @@ Act.gsX=gsClose;
 Act.gsGo=v=>{const[k,id]=String(v).split(/:(.+)/);gsClose();if(k==='a')Act.editAct(id);else if(k==='s')Act.editStu(id);else if(k==='w')Act.editStaff(id)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#gs')&&!$('#gs').hidden){gsClose();return}
   if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')&&!document.body.classList.contains('portal')){e.preventDefault();Act.gsOpen()}});
+
+/* ---------- معرض الأنشطة (Folio) ---------- */
+const FOL={root:null,key:'',raf:0,pos:0,tgt:0,ent:false};
+function folItems(){const t=today();let l=actList().filter(a=>a.name&&(!a.date||ayOf(a.date)===actY()));
+  const up=l.filter(a=>a.date>=t),pa=l.filter(a=>a.date<t).reverse();l=[...up,...pa].slice(0,14);return l}
+const folCol=a=>a.section==='maali'?['#b39759','#6e5a28']:a.section==='seeds'?['#008a4b','#0b5d37']:['#0b5d37','#073d25'];
+const FOL_SVG='<svg viewBox="0 0 100 125" aria-hidden="true"><path d="M12 104Q50 6 88 104" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="50" cy="42" r="12" fill="#fff"/><path d="M30 110h40" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+function vGal(){return '<div id="folHost" class="folhost"></div>'}
+VIEWS.gal=vGal;
+function folMount(){
+  if(UI.tab!=='gal'){if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}return}
+  const host=document.getElementById('folHost');if(!host)return;
+  const base=folItems();if(base.length<2){host.innerHTML='<div class="empty" style="padding-block:80px">ما فيه أنشطة تنعرض هنا بعد. أضف نشاط من «جدول الأنشطة».</div>';return}
+  const top=host.getBoundingClientRect().top+scrollY,H=innerWidth<768?Math.round(innerHeight*.9):Math.max(520,innerHeight-Math.max(0,top-scrollY)-12);
+  const key=base.map(a=>a.id+a.name+a.date+(a.section||'')).join('|')+'|'+innerWidth+'x'+H;
+  host.style.height=H+'px';
+  if(FOL.root&&FOL.key===key){host.appendChild(FOL.root);if(!FOL.raf)FOL.go();return}
+  if(FOL.raf){cancelAnimationFrame(FOL.raf);FOL.raf=0}
+  folBuild(host,base,H,key)}
+function folBuild(host,base,H,key){
+  let A=[...base];while(A.length<9)A=[...A,...base];A=A.slice(0,Math.max(9,base.length));const N=A.length,C=3,R=N*C,PMIN=N,PMAX=2*N;
+  const mob=innerWidth<768,v=H/100;
+  const L=mob?{tm:45,ts:10,tmax:2.6,tmin:2.5,iwt:50,imv:69,ih:38,ip:42,off:20,ppi:120}:{tm:40,ts:80/9,tmax:4.5,tmin:4.2,iwt:0,imv:50,ih:60,ip:65,off:0,ppi:600};
+  const root=document.createElement('div');root.className='fol'+(mob?' mob':'');root.style.cssText=`--v:${v}px;background:${getComputedStyle(document.body).backgroundColor}`;
+  root.innerHTML=`<div class="fol-cnt"><span class="fol-n"></span><i></i></div><div class="fol-tw"><div class="fol-ts"></div></div><div class="fol-iw"><div class="fol-is"></div></div><div class="fol-ring">عرض</div><div class="fol-dt" hidden><div class="fol-sc"></div><div class="fol-L"><button class="fol-bk" data-r type="button">→ رجوع</button><h2 class="fol-h2"></h2><p data-r class="fol-sm"></p><div class="fol-g" data-r></div><div data-r class="fol-cta"></div></div><div class="fol-R"><div class="fol-im fol-di"></div><button class="fol-x" type="button" aria-label="إغلاق">✕</button></div></div>`;
+  host.innerHTML='';host.appendChild(root);
+  const q=s=>root.querySelector(s),ts=q('.fol-ts'),is=q('.fol-is'),ring=q('.fol-ring'),dt=q('.fol-dt'),h2=q('.fol-h2'),di=q('.fol-di'),cnt=q('.fol-n');
+  const TR=[],SLT=[];
+  for(let i=0;i<R;i++){const a=A[i%N],c=folCol(a);
+    const r=document.createElement('div');r.className='fol-tr';r.style.height=L.ts*v+'px';
+    r.innerHTML=`<h3>${esc(a.name)}</h3><span>${esc([a.section&&SECS[a.section]?SECS[a.section].n:'',a.category,a.date?fDate(a.date):''].filter(Boolean).join(' · '))}</span>`;
+    ts.appendChild(r);TR.push(r);
+    const s=document.createElement('div');s.className='fol-sl';s.style.top=(R-1-i)*L.ip*v+'px';s.style.height=L.ip*v+'px';
+    s.innerHTML=`<div class="fol-im" style="height:${L.ih*v}px;background:linear-gradient(150deg,${c[0]},${c[1]})">${FOL_SVG}</div>`;SLT.push(s.firstChild);is.appendChild(s);
+    r.onclick=()=>nav2(i);r.onpointerenter=()=>hv=i%N;r.onpointerleave=()=>{if(hv===i%N)hv=null};
+    s.firstChild.onclick=()=>nav2(i);s.firstChild.onpointerenter=()=>hi=1;s.firstChild.onpointerleave=()=>hi=0}
+  is.style.height=R*L.ip*v+'px';
+  let act=-1,hv=null,hi=0,navg=0,det=0,mx=0,my=0,lw=0,sx=0,src={};const cr={x:0,y:0},hp=[];
+  if(!FOL.pos||FOL.pos<PMIN||FOL.pos>=PMAX){FOL.pos=PMIN;FOL.tgt=PMIN}
+  let pos=FOL.pos,tgt=FOL.tgt;const first=!FOL.ent;let ent=!first,t0=performance.now();const dist=Math.floor(1.4*N)+Math.floor(Math.random()*N);
+  function tick(){FOL.raf=0;if(!root.isConnected)return;
+    if(first&&!ent){const t=Math.min((performance.now()-t0)/1700,1),e=1-Math.pow(1-t,4);let x=PMIN+dist*e;while(x>=PMAX)x-=N;pos=tgt=x;if(t>=1){ent=true;FOL.ent=true}}
+    if(!navg&&!det&&ent&&performance.now()-lw>90){const s=Math.round(tgt);if(s!==tgt)tgt=s}
+    let n=Math.abs(tgt-pos)<.0005?tgt:pos+(tgt-pos)*.14;while(n<PMIN){n+=N;tgt+=N}while(n>=PMAX){n-=N;tgt-=N}pos=n;FOL.pos=pos;FOL.tgt=tgt;
+    ts.style.transform=`translate3d(0,${(L.tm-(n+.5)*L.ts)*v}px,0)`;
+    is.style.transform=`translate3d(0,${(L.imv-L.iwt-L.ip/2-(R-1)*L.ip+n*L.ip)*v+L.off}px,0)`;
+    for(let i=0;i<R;i++){const d=Math.abs(i-n);let o,sc;if(d<1){const t=1-d;o=.78+.22*t;sc=.93+.07*t}else if(d<2){const t=2-d;o=.18+.6*t;sc=.84+.09*t}else{o=.18;sc=.84}
+      SLT[i].style.opacity=o;SLT[i].style.transform=`scale(${sc})`;
+      const tc=Math.max(0,1-d*2),tt=Math.max(0,1-d*.55),th=hv!==null&&i%N===hv?1:0;hp[i]=(hp[i]||0)+(th-(hp[i]||0))*.18;const el=TR[i];
+      el.style.color=`color-mix(in srgb,#0a0a0a ${tc*100}%,#9a9a92)`;el.style.opacity=.7+.3*tc;el.style.fontWeight=Math.round(420+200*tt+hp[i]*80);
+      el.firstChild.style.fontSize=(L.tmin+(L.tmax-L.tmin)*tt)*v+'px';el.lastChild.style.opacity=Math.max(0,1-d*2.8)}
+    const r=Math.max(0,Math.min(R-1,Math.round(n)));if(r!==act){act=r;cnt.textContent=String(r%N+1).padStart(2,'0')+' / '+String(N).padStart(2,'0')}
+    const vis=hi&&!det,lp=vis?.22:1;cr.x+=(mx-cr.x)*lp;cr.y+=(my-cr.y)*lp;ring.style.transform=`translate(${cr.x}px,${cr.y}px)`;ring.style.opacity=vis?1:0;
+    FOL.raf=requestAnimationFrame(tick)}
+  FOL.go=()=>{if(!FOL.raf)FOL.raf=requestAnimationFrame(tick)};
+  root.addEventListener('wheel',e=>{if(det)return;e.preventDefault();ent=true;FOL.ent=true;navg=0;lw=performance.now();tgt+=Math.max(-200,Math.min(200,e.deltaY))/L.ppi},{passive:false});
+  root.addEventListener('touchstart',e=>{ent=true;FOL.ent=true;sx=e.touches[0].clientY},{passive:true});
+  root.addEventListener('touchmove',e=>{if(det)return;e.preventDefault();const y=e.touches[0].clientY;navg=0;lw=performance.now();tgt+=Math.max(-200,Math.min(200,sx-y))/L.ppi;sx=y},{passive:false});
+  root.addEventListener('pointermove',e=>{const b=root.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top});
+  function nav2(i){if(det||!ent)return;if(i===act){openD(i);return}let d=((i%N)-(Math.round(pos)%N)+N)%N;if(d>N/2)d-=N;if(!d){openD(act);return}
+    navg=1;const p0=pos,tt0=performance.now(),du=(.85+Math.abs(d)*.11)*1000;
+    (function s(){if(!navg)return;const t=Math.min((performance.now()-tt0)/du,1),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;let x=p0+d*e;while(x<PMIN)x+=N;while(x>=PMAX)x-=N;pos=tgt=x;if(t<1)requestAnimationFrame(s);else{navg=0;requestAnimationFrame(()=>openD(Math.round(pos)))}})()}
+  function openD(i){det=1;const a=A[i%N],c=folCol(a),sl=SLT[i],h3=TR[i].firstChild;
+    src={i,im:sl.getBoundingClientRect(),t:h3.getBoundingClientRect()};sl.style.visibility='hidden';h3.style.visibility='hidden';
+    h2.textContent=a.name;di.style.background=`linear-gradient(150deg,${c[0]},${c[1]})`;di.innerHTML=FOL_SVG;
+    q('.fol-sm').textContent=a.topic||a.desc||a.notes||(a.category?'نشاط '+a.category:'نشاط ضمن برنامج الجمعية')+(a.location?' في '+a.location:'');
+    const sup=S.staff[a.supervisor]?.name;
+    q('.fol-g').innerHTML=[['القسم',a.section&&SECS[a.section]?SECS[a.section].n:'مشترك'],['التاريخ',a.date?fFull(a.date):'—'],['الوقت',a.start?a.start+(a.end?' – '+a.end:''):'طوال اليوم'],['المكان',a.location||'—'],['المشرف',sup||'—'],['الفئة',a.category||'—']].map(([k,x])=>`<div><small>${k}</small>${esc(x)}</div>`).join('');
+    q('.fol-cta').innerHTML=`<button class="btn primary" data-a="editAct" data-v="${esc(a.id)}" type="button">فتح النشاط</button>`;
+    dt.hidden=false;
+    const ti=di.getBoundingClientRect(),th=h2.getBoundingClientRect(),rb=root.getBoundingClientRect(),k={duration:950,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'};
+    q('.fol-sc').animate([{opacity:0},{opacity:1}],{duration:450,fill:'forwards'});
+    h2.style.visibility='visible';di.style.visibility='visible';
+    di.animate([{transform:`translate(${src.im.left-ti.left}px,${src.im.top-ti.top}px) scale(${src.im.width/ti.width},${src.im.height/ti.height})`},{transform:'none'}],k);
+    h2.animate([{transform:`translate(${src.t.right-th.right}px,${src.t.top-th.top}px) scale(${src.t.height/th.height})`},{transform:'none'}],k);
+    const lift=src.t.top-th.top;for(let j=0;j<i;j++)TR[j].animate([{transform:'none'},{transform:`translateY(${-lift}px)`}],k);
+    dt.querySelectorAll('[data-r]').forEach((e,j)=>e.animate([{opacity:0,transform:'translateY(24px)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'none'}],{duration:900,delay:250+j*50,easing:k.easing,fill:'backwards'}))}
+  function closeD(){if(!det)return;const ti=di.getBoundingClientRect(),th=h2.getBoundingClientRect(),i=src.i,k={duration:850,delay:50,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'};
+    dt.querySelectorAll('[data-r]').forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}));q('.fol-sc').animate([{opacity:1},{opacity:0}],{duration:550,delay:250,fill:'forwards'});
+    di.animate([{transform:'none'},{transform:`translate(${src.im.left-ti.left}px,${src.im.top-ti.top}px) scale(${src.im.width/ti.width},${src.im.height/ti.height})`}],k);
+    const lift=src.t.top-th.top;for(let j=0;j<i;j++){TR[j].getAnimations().forEach(a=>a.cancel());TR[j].animate([{transform:`translateY(${-lift}px)`},{transform:'none'}],k)}
+    h2.animate([{transform:'none'},{transform:`translate(${src.t.right-th.right}px,${src.t.top-th.top}px) scale(${src.t.height/th.height})`}],k).onfinish=()=>{SLT[i].style.visibility='';TR[i].firstChild.style.visibility='';dt.hidden=true;dt.getAnimations({subtree:true}).forEach(a=>a.cancel());h2.style.visibility=di.style.visibility='hidden';det=0}}
+  q('.fol-x').onclick=closeD;q('.fol-bk').onclick=closeD;q('.fol-sc').onclick=closeD;
+  root.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.isConnected)closeD()});
+  [ts,is].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(28px)',filter:'blur(14px)'},{opacity:1,transform:'none',filter:'none'}],{duration:900,delay:i*60,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
+  FOL.root=root;FOL.key=key;FOL.go()}
+{const _r=render;render=function(){_r.apply(this,arguments);try{folMount()}catch(e){console.error(e)}}}
+{let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(UI.tab==='gal')render()},250)})}
 
 boot();
 setInterval(()=>{if(UI.tab==='home'&&$('#modal').hidden)schedule()},60000);
