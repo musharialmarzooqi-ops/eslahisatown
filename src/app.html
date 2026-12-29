@@ -6122,28 +6122,32 @@ function folBuild(host,base,H,key){
 {const _r=render;render=function(){_r.apply(this,arguments);try{folMount()}catch(e){console.error(e)}}}
 {let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>{if(folOn())render()},250)})}
 
-/* ---------- ربط التسجيل بمنصة واحات القرآن (تحديث يومي تلقائي من GitHub) ---------- */
-const REGD={rows:[],at:0,label:'',loading:0,idx:null};
+/* ---------- التسجيل بالجمعية: لقطات تتحدث كل يوم تلقائيًا، وكل فصل له تسجيله (يتصفّر مع كل فصل) ---------- */
+const REGD={snaps:[],t:0,loading:0,idx:null};
 const regNorm=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const regTok=s=>regNorm(s).split(' ').filter(Boolean);
-function regIdx(){if(REGD.idx&&REGD.idx.at===REGD.at)return REGD.idx;return REGD.idx={at:REGD.at,rows:REGD.rows.map(r=>({...r,t:regTok(r.name),g:regNorm(r.grade)})),hit:new Map()}}
-function regFind(s){const X=regIdx();if(X.hit.has(s.id))return X.hit.get(s.id);const T=regTok(s.name);let res=null;
+const regKeyNow=()=>UI.reg&&UI.reg!=='all'?UI.reg:curReg();
+const regSnap=k=>[...REGD.snaps].reverse().find(x=>{const d=String(x.from).slice(0,10);return regKey(ayOf(d),guessTerm(d))===k})||null;
+const regCur=()=>regSnap(regKeyNow());
+function regIdx(){const sn=regCur();if(!sn)return null;if(REGD.idx&&REGD.idx.sn===sn)return REGD.idx;return REGD.idx={sn,rows:sn.rows.map(r=>({...r,t:regTok(r.name),g:regNorm(r.grade)})),hit:new Map()}}
+function regFind(s){const X=regIdx();if(!X)return null;if(X.hit.has(s.id))return X.hit.get(s.id);const T=regTok(s.name);let res=null;
   if(T.length>=2){const gOk=r=>{const g=regNorm(s.grade);return !g||!r.g||r.g.includes(g.split(' ')[0])||g.includes(r.g.split(' ')[0])};
     const cand=X.rows.filter(r=>{if(r.t.length<2)return false;const a=new Set(T),b=new Set(r.t);return (T.every(w=>b.has(w))||r.t.every(w=>a.has(w)))&&T[0]===r.t[0]});
     const ex=cand.filter(r=>r.t.join(' ')===T.join(' '));const pool=ex.length?ex:cand;const byG=pool.filter(gOk);const f=byG.length?byG:pool;
     if(f.length===1||(ex.length&&f.length))res=f[0]}
   X.hit.set(s.id,res);return res}
-const regState=s=>REGD.at?(regFind(s)?'y':'n'):'';
+const regState=s=>regCur()?(regFind(s)?'y':'n'):'';
 const regChip=s=>{const st=regState(s);return st==='y'?'<span class="chip regy">✓ مسجل</span>':st==='n'?'<span class="chip regn">غير مسجل</span>':''};
-const regExtra=()=>{if(!REGD.at)return [];const hit=new Set();stuAll().forEach(s=>{const m=regFind(s);if(m)hit.add(m)});return regIdx().rows.filter(r=>!hit.has(r))};
+const regExtra=()=>{const X=regIdx();if(!X)return [];const hit=new Set();stuAll().forEach(s=>{const m=regFind(s);if(m)hit.add(m)});return X.rows.filter(r=>!hit.has(r))};
 async function regLoad(force){if(REGD.loading||!FBX||!FBX.auth||!FBX.auth.currentUser)return;if(!force&&REGD.t&&Date.now()-REGD.t<60000)return;REGD.loading=1;
   try{const token=await FBX.auth.currentUser.getIdToken();const r=await fetch('/api/reg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'get',token})});if(!r.ok)return;const d=await r.json();REGD.t=Date.now();
-    if((d.at||0)!==REGD.at){Object.assign(REGD,{rows:d.rows||[],at:d.at||0,label:d.label||'',idx:null});if(UI.tab==='students')render()}}catch(e){}finally{REGD.loading=0}}
+    const sig=x=>(x||[]).map(v=>v.from+':'+v.at).join(',');if(sig(d.snaps)!==sig(REGD.snaps)){REGD.snaps=d.snaps||[];REGD.idx=null;if(UI.tab==='students')render()}}catch(e){}finally{REGD.loading=0}}
 const regFillList=()=>stuAll().filter(s=>(UI.reg==='all'||enrollOf(s).includes(UI.reg))&&!gPhone(s)).map(s=>({s,m:regFind(s)})).filter(x=>x.m&&x.m.g1);
-function regPanel(){if(!REGD.at)return '';
+function regPanel(){if(!REGD.snaps.length)return '';const sn=regCur(),k=regKeyNow();
+  if(!sn)return `<div class="panel regp"><div class="panel-h"><h3>التسجيل</h3></div><p class="label" style="padding:2px 0 10px">لا توجد بيانات تسجيل لـ ${esc(regShort(k))} حتى الآن. التسجيل يبدأ من الصفر كل فصل، وتظهر هنا أول ما تتحدث البيانات (كل يوم تلقائيًا).</p></div>`;
   const mine=stuAll().filter(s=>UI.reg==='all'||enrollOf(s).includes(UI.reg)),y=mine.filter(s=>regState(s)==='y').length,n=mine.length-y,f=UI.stuReg||'',fill=can('manageStu')?regFillList().length:0,ex=regExtra();
-  return `<div class="panel regp"><div class="panel-h"><h3>التسجيل</h3>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر من بيانات التسجيل</button>`:''}</div>
-  <div class="regrow"><span><b class="num">${REGD.rows.length}</b> مسجل</span><span><b class="num">${y}</b> من طلابنا مسجل</span><span><b class="num">${n}</b> غير مسجل</span>${ex.length?`<span><b class="num">${ex.length}</b> مسجل وما لقيناه في طلابنا</span>`:''}<span class="label">آخر تحديث: ${esc(fFull(new Date(REGD.at).toISOString().slice(0,10)))}${REGD.label?' · '+esc(REGD.label):''} · يتحدث كل يوم</span></div>
+  return `<div class="panel regp"><div class="panel-h"><h3>التسجيل · ${esc(regShort(k))}</h3>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر من بيانات التسجيل</button>`:''}</div>
+  <div class="regrow"><span><b class="num">${sn.rows.length}</b> مسجل</span><span><b class="num">${y}</b> من طلابنا مسجل</span><span><b class="num">${n}</b> غير مسجل</span>${ex.length?`<span><b class="num">${ex.length}</b> مسجل وما لقيناه في طلابنا</span>`:''}<span class="label">آخر تحديث: ${esc(fFull(new Date(sn.at).toISOString().slice(0,10)))} · يتحدث كل يوم</span></div>
   <div class="seg regseg">${[['','الكل'],['y','المسجلون'],['n','غير المسجلين']].map(([k,l])=>`<button aria-pressed="${f===k}" data-a="regF" data-v="${k}">${l}</button>`).join('')}</div>
   ${ex.length?`<div class="regex"><b>مسجلون ما لقيناهم في قائمة طلابنا:</b><ul>${ex.map(r=>`<li>${esc(r.name)}${r.grade?` <span class="label">· ${esc(r.grade)}</span>`:''}${r.g1?` <span class="label num">· ${esc(r.g1)}</span>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
 Object.assign(NEED,{regFill:'manageStu'});

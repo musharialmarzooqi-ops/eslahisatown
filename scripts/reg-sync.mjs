@@ -21,11 +21,12 @@ try {
     const m = String(a.dataset.smob || "").split("-");
     return { id: a.dataset.id || "", name: a.dataset.name || c[1], grade: a.dataset.class || c[2], teacher: c[7] || "", center: c[8] || "", branch: c[9] || "", section: c[10] || "", stu: m[0] || "", g1: m[1] || "", g2: m[2] || "" };
   }).filter(Boolean));
-  console.log("students:", rows.length);
+  const hasTable = !!(await pg.$("#datatable"));
+  console.log("students:", rows.length, "table:", hasTable);
   await pg.goto(PLAT + "/gov", { waitUntil: "load" });
   const gov = await pg.$$eval("#datatable tbody tr a.gov-id", (as) => Object.fromEntries(as.map((a) => [a.dataset.id, a.dataset.gov])));
   for (const r of rows) r.gov = gov[r.id] || "";
-  if (!rows.length) { console.error("no rows"); process.exit(4) }
+  if (!rows.length && !hasTable) { console.error("no table"); process.exit(4) }
   const m = (await pg.innerText("body").catch(() => "")).match(/الفصل[^\n]{0,50}/);
   const r = await fetch(SITE + "/api/reg", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "ingest", key: REG_KEY, rows, label: m ? m[0] : "" }) });
   console.log("site:", r.status, await r.text());
