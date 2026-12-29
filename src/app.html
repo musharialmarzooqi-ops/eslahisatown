@@ -1010,7 +1010,7 @@ body.rpopen{overflow:hidden}
 .fol.mob .fol-tr{justify-content:center;padding-inline:4%}.fol.mob .fol-tr span{display:none}
 .fol.mob .fol-h2{font-size:calc(var(--v)*3.2);white-space:normal;overflow-wrap:anywhere}.fol.mob .fol-dt{overflow:auto}.fol.mob .fol-L{position:relative;width:100%;padding:24px;height:auto;overflow:visible}.fol.mob .fol-R{position:relative;left:auto;top:auto;bottom:auto;width:calc(100% - 48px);margin:0 24px 32px;aspect-ratio:4/5}.fol.mob .fol-cta{margin-top:0}
 
-.chip.regy{background:#e3f4ea;color:#0b5d37}.chip.regn{background:#fbeadf;color:#9a4a12}.regp .regrow{display:flex;flex-wrap:wrap;gap:8px 22px;padding:4px 0 10px}.regp .regrow b{font-size:1.2rem;margin-inline-end:4px}.regseg{margin-bottom:6px}.regex{margin-top:10px;padding-top:8px;border-top:1px dashed #d9dfe6}.regex ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
+.chip.regy{background:#e3f4ea;color:#0b5d37}.chip.regn{background:#fbeadf;color:#9a4a12}.regp .regrow{display:flex;flex-wrap:wrap;gap:8px 22px;padding:4px 0 10px}.regp .regrow b{font-size:1.2rem;margin-inline-end:4px}.regseg{margin-bottom:0}.regbar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}.regex{margin-top:10px;padding-top:8px;border-top:1px dashed #d9dfe6}.regex ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -1343,6 +1343,7 @@ function vStaff(){
 function vStudents(){
   const [f,t]=last30(),ss=stats('students',f,t),q=UI.stuQ.trim(),g=UI.stuGrade;
   const all=stuAll().filter(s=>UI.reg==='all'||enrollOf(s).includes(UI.reg)),scoped=stuList(),list=scoped.filter(s=>(!g||s.grade===g)&&(!UI.stuReg||regState(s)===UI.stuReg)&&(!q||[s.name,s.number,s.guardian,s.guardianPhone,s.phone].join(' ').includes(q)));
+  const regXr=regXrows(q,g);
   return `<section class="sec"><div class="head"><div><h2>الطلاب وأولياء الأمور</h2><p>اضغط زر الواتساب للتواصل مع ولي الأمر مباشرة، أو اضغط اسم الطالب لعرض بياناته.</p></div>
   <div class="toolbar"><button class="btn" data-a="goAtt" data-v="students">تسجيل حضور الطلاب</button><button class="btn" data-a="importOpen" ${ro()}>استيراد من Excel</button><button class="btn primary" data-a="newStu" ${ro()}>+ إضافة طالب</button></div></div>
   <div class="regbar"><span class="label">قائمة التسجيل:</span><div class="seg">${allRegs().map(k=>`<button aria-pressed="${UI.reg===k}" data-a="reg" data-v="${k}">${esc(regShort(k))}${k===curReg()?' · الحالي':''} <span class="num" style="opacity:.7">(${stuAll().filter(s=>enrollOf(s).includes(k)).length})</span></button>`).join('')}<button aria-pressed="${UI.reg==='all'}" data-a="reg" data-v="all">كل الطلاب <span class="num" style="opacity:.7">(${stuAll().length})</span></button></div>${UI.reg!=='all'?`<button class="btn sm danger" data-a="regDel" data-v="${UI.reg}">حذف قائمة هذا الفصل</button>`:''}</div>
@@ -1351,9 +1352,9 @@ function vStudents(){
   <div class="toolbar"><input class="input search" id="stuQ" data-bind="stuQ" placeholder="ابحث باسم الطالب أو ولي الأمر أو الرقم" value="${esc(UI.stuQ)}">
   <select class="input" id="stuGrade" data-bind="stuGrade" aria-label="الصف"><option value="">كل الصفوف</option>${grades().map(x=>`<option ${x===g?'selected':''}>${esc(x)}</option>`).join('')}</select>
   <span class="label num">${list.length} من ${scoped.length}</span></div>
-  <div class="panel">${list.length?`<div class="list">${list.map(s=>`<div class="item stu clickable" data-a="editStu" data-v="${s.id}">
+  <div class="panel">${(list.length||regXr)?`<div class="list">${list.map(s=>`<div class="item stu clickable" data-a="editStu" data-v="${s.id}">
     <div class="main"><div class="name">${esc(s.name)}</div><div class="sub">${!UI.sec&&SECS[s.section]?`<span class="chip ${secCls(s.section)}">${esc(secLabel(s))}</span>`:''}${s.grade?`<span>${esc(s.grade)}</span>`:''}${hqOf(s)?`<span class="chip wahat">📖 ${esc(hqOf(s).name)}</span>`:''}${loyalChip(s)}${regChip(s)}${s.guardian&&!isPhone(s.guardian)?`<span>ولي الأمر: ${esc(s.guardian)}${s.relation?' ('+esc(s.relation)+')':''}</span>`:''}</div></div>
-    <div class="side">${contactBtns(s)}</div></div>`).join('')}</div>`
+    <div class="side">${contactBtns(s)}</div></div>`).join('')}${regXr}</div>`
     :`<div class="empty">${mode==='loading'?'جارٍ تحميل البيانات…':(q||g)?'لا نتائج مطابقة.':'<strong>لا يوجد طلاب مسجلون بعد</strong><span>أضف الطالب مع رقم ولي أمره لتتواصل معه مباشرة عبر واتساب.</span>'}</div>`}</div></section>`}
 
 function attPeople(){const A=UI.att;
@@ -6144,14 +6145,13 @@ async function regLoad(force){if(REGD.loading||!FBX||!FBX.auth||!FBX.auth.curren
     const sig=x=>(x||[]).map(v=>v.from+':'+v.at).join(',');if(sig(d.snaps)!==sig(REGD.snaps)){REGD.snaps=d.snaps||[];REGD.idx=null;if(UI.tab==='students')render()}}catch(e){}finally{REGD.loading=0}}
 const regFillList=()=>stuAll().filter(s=>(UI.reg==='all'||enrollOf(s).includes(UI.reg))&&!gPhone(s)).map(s=>({s,m:regFind(s)})).filter(x=>x.m&&x.m.g1);
 function regPanel(){if(!REGD.snaps.length)return '';const sn=regCur(),k=regKeyNow();
-  if(!sn)return `<div class="panel regp"><div class="panel-h"><h3>التسجيل</h3></div><p class="label" style="padding:2px 0 10px">لا توجد بيانات تسجيل لـ ${esc(regShort(k))} حتى الآن. التسجيل يبدأ من الصفر كل فصل، وتظهر هنا أول ما تتحدث البيانات (كل يوم تلقائيًا).</p></div>`;
-  const mine=stuAll().filter(s=>UI.reg==='all'||enrollOf(s).includes(UI.reg)),y=mine.filter(s=>regState(s)==='y').length,n=mine.length-y,f=UI.stuReg||'',fill=can('manageStu')?regFillList().length:0,ex=regExtra();
-  return `<div class="panel regp"><div class="panel-h"><h3>التسجيل · ${esc(regShort(k))}</h3>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر من بيانات التسجيل</button>`:''}</div>
-  <div class="regrow"><span><b class="num">${sn.rows.length}</b> مسجل</span><span><b class="num">${y}</b> من طلابنا مسجل</span><span><b class="num">${n}</b> غير مسجل</span>${ex.length?`<span><b class="num">${ex.length}</b> مسجل وما لقيناه في طلابنا</span>`:''}<span class="label">آخر تحديث: ${esc(fFull(new Date(sn.at).toISOString().slice(0,10)))} · يتحدث كل يوم</span></div>
-  <div class="seg regseg">${[['','الكل'],['y','المسجلون'],['n','غير المسجلين']].map(([k,l])=>`<button aria-pressed="${f===k}" data-a="regF" data-v="${k}">${l}</button>`).join('')}</div>
-  ${ex.length?`<div class="regex"><b>مسجلون ما لقيناهم في قائمة طلابنا:</b><ul>${ex.map(r=>`<li>${esc(r.name)}${r.grade?` <span class="label">· ${esc(r.grade)}</span>`:''}${r.g1?` <span class="label num">· ${esc(r.g1)}</span>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
-Object.assign(NEED,{regFill:'manageStu'});
-Object.assign(Act,{regF:v=>{UI.stuReg=v;render()},
+  if(!sn)return `<div class="regbar2"><span class="label">لا توجد بيانات تسجيل لـ ${esc(regShort(k))} حتى الآن، تظهر أول ما يبدأ التسجيل (يتحدث كل يوم).</span></div>`;
+  const f=UI.stuReg||'',fill=can('manageStu')?regFillList().length:0;
+  return `<div class="regbar2"><div class="seg regseg">${[['','الكل'],['y','المسجلون'],['n','غير المسجلين']].map(([k,l])=>`<button aria-pressed="${f===k}" data-a="regF" data-v="${k}">${l}</button>`).join('')}</div>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر</button>`:''}<span class="label">${esc(regShort(k))} · آخر تحديث ${esc(fFull(new Date(sn.at).toISOString().slice(0,10)))}</span></div>`}
+const regXrows=(q,g)=>{if(UI.stuReg==='n'||UI.sec)return '';const all=regExtra().map((r,i)=>({r,i})),gn=regNorm(g);
+  return all.filter(({r})=>(!q||[r.name,r.g1,r.stu].join(' ').includes(q))&&(!g||(regNorm(r.grade).includes(gn)||gn.includes(regNorm(r.grade))))).map(({r,i})=>`<div class="item stu ${can('manageStu')?'clickable':''}" ${can('manageStu')?`data-a="regAdd" data-v="${i}"`:''}><div class="main"><div class="name">${esc(r.name)}</div><div class="sub"><span class="chip regy">✓ مسجل</span>${r.grade?`<span>${esc(r.grade)}</span>`:''}<span class="chip">غير مضاف لقائمة الطلاب</span></div></div><div class="side">${can('manageStu')?'<span class="label">اضغط للإضافة</span>':''}</div></div>`).join('')};
+Object.assign(NEED,{regFill:'manageStu',regAdd:'manageStu'});
+Object.assign(Act,{regF:v=>{UI.stuReg=v;render()},regAdd:v=>{const r=regExtra()[+v];if(!r)return;openForm('students',null,{name:r.name,grade:r.grade,guardianPhone:r.g1,phone:r.stu,enroll:[regKeyNow()]})},
   regFill:async()=>{const L=regFillList();if(!L.length)return;if(!confirm('تعبئة هاتف ولي الأمر لـ '+L.length+' طالب من بيانات التسجيل؟ (ما يغيّر إلا الخانات الفاضية)'))return;let ok=0;
     for(const {s,m} of L){const{id,...doc}=s;const nd={...doc,guardianPhone:m.g1,updatedAt:new Date().toISOString()};if(!nd.phone&&m.stu)nd.phone=m.stu;if(await put('students',id,nd)){S.students={...S.students,[id]:nd};ok++}else break}
     toast('تمت تعبئة '+ok+' رقم ✓');render()}});
