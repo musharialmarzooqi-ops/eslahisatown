@@ -1010,7 +1010,7 @@ body.rpopen{overflow:hidden}
 .fol.mob .fol-tr{justify-content:center;padding-inline:4%}.fol.mob .fol-tr span{display:none}
 .fol.mob .fol-h2{font-size:calc(var(--v)*3.2);white-space:normal;overflow-wrap:anywhere}.fol.mob .fol-dt{overflow:auto}.fol.mob .fol-L{position:relative;width:100%;padding:24px;height:auto;overflow:visible}.fol.mob .fol-R{position:relative;left:auto;top:auto;bottom:auto;width:calc(100% - 48px);margin:0 24px 32px;aspect-ratio:4/5}.fol.mob .fol-cta{margin-top:0}
 
-.chip.regy{background:#e3f4ea;color:#0b5d37}.chip.regn{background:#fbeadf;color:#9a4a12}.regp .regrow{display:flex;flex-wrap:wrap;gap:8px 22px;padding:4px 0 10px}.regp .regrow b{font-size:1.2rem;margin-inline-end:4px}.regseg{margin-bottom:6px}
+.chip.regy{background:#e3f4ea;color:#0b5d37}.chip.regn{background:#fbeadf;color:#9a4a12}.regp .regrow{display:flex;flex-wrap:wrap;gap:8px 22px;padding:4px 0 10px}.regp .regrow b{font-size:1.2rem;margin-inline-end:4px}.regseg{margin-bottom:6px}.regex{margin-top:10px;padding-top:8px;border-top:1px dashed #d9dfe6}.regex ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
 </style>
 
 <div id="intro" aria-hidden="true"><div class="in-bg"></div><div class="in-c">
@@ -6134,19 +6134,21 @@ function regFind(s){const X=regIdx();if(X.hit.has(s.id))return X.hit.get(s.id);c
     if(f.length===1||(ex.length&&f.length))res=f[0]}
   X.hit.set(s.id,res);return res}
 const regState=s=>REGD.at?(regFind(s)?'y':'n'):'';
-const regChip=s=>{const st=regState(s);return st==='y'?`<span class="chip regy" title="${esc(regFind(s).center||'')}">✓ مسجل بالمنصة</span>`:st==='n'?'<span class="chip regn">غير مسجل بالمنصة</span>':''};
+const regChip=s=>{const st=regState(s);return st==='y'?'<span class="chip regy">✓ مسجل</span>':st==='n'?'<span class="chip regn">غير مسجل</span>':''};
+const regExtra=()=>{if(!REGD.at)return [];const hit=new Set();stuAll().forEach(s=>{const m=regFind(s);if(m)hit.add(m)});return regIdx().rows.filter(r=>!hit.has(r))};
 async function regLoad(force){if(REGD.loading||!FBX||!FBX.auth||!FBX.auth.currentUser)return;if(!force&&REGD.t&&Date.now()-REGD.t<60000)return;REGD.loading=1;
   try{const token=await FBX.auth.currentUser.getIdToken();const r=await fetch('/api/reg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'get',token})});if(!r.ok)return;const d=await r.json();REGD.t=Date.now();
     if((d.at||0)!==REGD.at){Object.assign(REGD,{rows:d.rows||[],at:d.at||0,label:d.label||'',idx:null});if(UI.tab==='students')render()}}catch(e){}finally{REGD.loading=0}}
 const regFillList=()=>stuAll().filter(s=>(UI.reg==='all'||enrollOf(s).includes(UI.reg))&&!gPhone(s)).map(s=>({s,m:regFind(s)})).filter(x=>x.m&&x.m.g1);
 function regPanel(){if(!REGD.at)return '';
-  const mine=stuAll().filter(s=>UI.reg==='all'||enrollOf(s).includes(UI.reg)),y=mine.filter(s=>regState(s)==='y').length,n=mine.length-y,f=UI.stuReg||'',fill=can('manageStu')?regFillList().length:0;
-  return `<div class="panel regp"><div class="panel-h"><h3>التسجيل في واحات القرآن</h3>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر من المنصة</button>`:''}</div>
-  <div class="regrow"><span><b class="num">${REGD.rows.length}</b> مسجل بالمنصة</span><span><b class="num">${y}</b> من طلابنا مسجل</span><span><b class="num">${n}</b> غير مسجل</span><span class="label">آخر تحديث: ${esc(fFull(new Date(REGD.at).toISOString().slice(0,10)))}${REGD.label?' · '+esc(REGD.label):''} · يتحدث كل يوم تلقائيًا</span></div>
-  <div class="seg regseg">${[['','الكل'],['y','المسجلون'],['n','غير المسجلين']].map(([k,l])=>`<button aria-pressed="${f===k}" data-a="regF" data-v="${k}">${l}</button>`).join('')}</div></div>`}
+  const mine=stuAll().filter(s=>UI.reg==='all'||enrollOf(s).includes(UI.reg)),y=mine.filter(s=>regState(s)==='y').length,n=mine.length-y,f=UI.stuReg||'',fill=can('manageStu')?regFillList().length:0,ex=regExtra();
+  return `<div class="panel regp"><div class="panel-h"><h3>التسجيل</h3>${fill?`<button class="btn sm primary" data-a="regFill">تعبئة ${fill} رقم ولي أمر من بيانات التسجيل</button>`:''}</div>
+  <div class="regrow"><span><b class="num">${REGD.rows.length}</b> مسجل</span><span><b class="num">${y}</b> من طلابنا مسجل</span><span><b class="num">${n}</b> غير مسجل</span>${ex.length?`<span><b class="num">${ex.length}</b> مسجل وما لقيناه في طلابنا</span>`:''}<span class="label">آخر تحديث: ${esc(fFull(new Date(REGD.at).toISOString().slice(0,10)))}${REGD.label?' · '+esc(REGD.label):''} · يتحدث كل يوم</span></div>
+  <div class="seg regseg">${[['','الكل'],['y','المسجلون'],['n','غير المسجلين']].map(([k,l])=>`<button aria-pressed="${f===k}" data-a="regF" data-v="${k}">${l}</button>`).join('')}</div>
+  ${ex.length?`<div class="regex"><b>مسجلون ما لقيناهم في قائمة طلابنا:</b><ul>${ex.map(r=>`<li>${esc(r.name)}${r.grade?` <span class="label">· ${esc(r.grade)}</span>`:''}${r.g1?` <span class="label num">· ${esc(r.g1)}</span>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
 Object.assign(NEED,{regFill:'manageStu'});
 Object.assign(Act,{regF:v=>{UI.stuReg=v;render()},
-  regFill:async()=>{const L=regFillList();if(!L.length)return;if(!confirm('تعبئة هاتف ولي الأمر لـ '+L.length+' طالب من بيانات المنصة؟ (ما يغيّر إلا الخانات الفاضية)'))return;let ok=0;
+  regFill:async()=>{const L=regFillList();if(!L.length)return;if(!confirm('تعبئة هاتف ولي الأمر لـ '+L.length+' طالب من بيانات التسجيل؟ (ما يغيّر إلا الخانات الفاضية)'))return;let ok=0;
     for(const {s,m} of L){const{id,...doc}=s;const nd={...doc,guardianPhone:m.g1,updatedAt:new Date().toISOString()};if(!nd.phone&&m.stu)nd.phone=m.stu;if(await put('students',id,nd)){S.students={...S.students,[id]:nd};ok++}else break}
     toast('تمت تعبئة '+ok+' رقم ✓');render()}});
 {const _v=vStudents;vStudents=function(){regLoad();return _v.apply(this,arguments)};VIEWS.students=vStudents}
