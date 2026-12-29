@@ -1,0 +1,20 @@
+name: reg-sync
+on:
+  schedule: [{ cron: "0 3 * * *" }]   # 06:00 بتوقيت البحرين
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save --no-package-lock playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/reg-sync.mjs
+        env:
+          REG_CPR: ${{ secrets.REG_CPR }}
+          REG_PASS: ${{ secrets.REG_PASS }}
+          REG_KEY: ${{ secrets.REG_KEY }}
